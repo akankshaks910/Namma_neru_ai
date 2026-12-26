@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+*.pem
+.aws/
+
+# Local S3 Mirror & Build Artifacts
+s3_local_mirror/
+.aws-sam/
+dist/
+build/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

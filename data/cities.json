@@ -1,0 +1,11 @@
+{
+  "bengaluru": { "code": "BLR", "name": "Bengaluru, Karnataka", "lat": 12.9716, "lng": 77.5946, "totalHotspots": 140, "defaultBudgetCr": 1450, "defaultLandHa": 380, "defaultWaterMld": 42 },
+  "mumbai": { "code": "BOM", "name": "Mumbai, Maharashtra", "lat": 19.0760, "lng": 72.8777, "totalHotspots": 185, "defaultBudgetCr": 2200, "defaultLandHa": 260, "defaultWaterMld": 55 },
+  "chennai": { "code": "MAA", "name": "Chennai, Tamil Nadu", "lat": 13.0827, "lng": 80.2707, "totalHotspots": 160, "defaultBudgetCr": 1650, "defaultLandHa": 410, "defaultWaterMld": 38 },
+  "delhi": { "code": "DEL", "name": "Delhi NCR", "lat": 28.6139, "lng": 77.2090, "totalHotspots": 150, "defaultBudgetCr": 2400, "defaultLandHa": 520, "defaultWaterMld": 48 },
+  "hyderabad": { "code": "HYD", "name": "Hyderabad, Telangana", "lat": 17.3850, "lng": 78.4867, "totalHotspots": 135, "defaultBudgetCr": 1550, "defaultLandHa": 440, "defaultWaterMld": 44 },
+  "pune": { "code": "PNQ", "name": "Pune, Maharashtra", "lat": 18.5204, "lng": 73.8567, "totalHotspots": 118, "defaultBudgetCr": 1250, "defaultLandHa": 340, "defaultWaterMld": 36 },
+  "kochi": { "code": "COK", "name": "Kochi, Kerala", "lat": 9.9312, "lng": 76.2673, "totalHotspots": 110, "defaultBudgetCr": 980, "defaultLandHa": 240, "defaultWaterMld": 32 },
+  "ahmedabad": { "code": "AMD", "name": "Ahmedabad, Gujarat", "lat": 23.0225, "lng": 72.5714, "totalHotspots": 125, "defaultBudgetCr": 1750, "defaultLandHa": 460, "defaultWaterMld": 40 },
+  "kolkata": { "code": "CCU", "name": "Kolkata, West Bengal", "lat": 22.5726, "lng": 88.3639, "totalHotspots": 165, "defaultBudgetCr": 1850, "defaultLandHa": 390, "defaultWaterMld": 50 }
+}

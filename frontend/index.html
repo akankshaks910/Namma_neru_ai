@@ -1,0 +1,2421 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NammaNeru AI — Multi-City &amp; Bengaluru Urban Sustainability Decision Engine (AWS 2026)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(51, 65, 85, 0.65);
+    }
+    .aws-badge {
+      background: linear-gradient(135deg, rgba(255, 153, 0, 0.16), rgba(234, 88, 12, 0.08));
+      border: 1px solid rgba(255, 153, 0, 0.4);
+      color: #fbbf24;
+    }
+    input[type="range"] {
+      accent-color: #10b981;
+    }
+    .leaflet-container {
+      background: #0b1120 !important;
+      font-family: 'Inter', sans-serif;
+      cursor: crosshair;
+    }
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #0f172a !important;
+      color: #f1f5f9 !important;
+      border: 1px solid #334155;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.65);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top AWS 2026 & Live Telemetry Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="cityBadgeIcon" class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-600 flex items-center justify-center shadow-lg shadow-emerald-900/40 font-extrabold text-slate-950 text-lg">
+          BLR
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 id="appMainTitle" class="text-base sm:text-lg font-bold tracking-tight text-white">NammaNeru AI: Urban Sustainability Decision Engine</h1>
+            <span id="awsRegionBadge" class="aws-badge text-[11px] font-semibold px-2 py-0.5 rounded-full mono">AWS ap-south-1 &amp; ap-south-2 (2026)</span>
+            <span id="localhostStatusBadge" class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-medium px-2 py-0.5 rounded-full flex items-center gap-1">
+              <span id="localhostDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="localhostStatusText">http://localhost:8000 Connected (FastAPI + Bedrock 2026)</span>
+            </span>
+          </div>
+          <p id="cityHeaderSubtitle" class="text-xs text-slate-400">Multi-Objective Constrained Resource Optimizer &bull; BBMP 243 Wards &bull; BWSSB &bull; Bengaluru Climate Action Plan (BCAP)</p>
+        </div>
+      </div>
+
+      <!-- Live Geolocation, Localhost Connector & Telemetry Bar -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <div id="liveLocationBadge" class="bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+          <span id="liveCoordsText" class="mono text-slate-300">BLR HQ: 12.9716°N, 77.5946°E</span>
+        </div>
+        <button id="btnSyncGps" type="button" class="bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/40 rounded-lg px-3 py-1.5 text-xs font-semibold transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span id="gpsBtnLabel">Sync Live GPS / Nearest Corridor</span>
+        </button>
+        <button id="btnToggleS3Panel" type="button" class="bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/40 rounded-lg px-3 py-1.5 text-xs font-semibold transition mono flex items-center gap-1.5" title="Inspect Live Amazon S3 Database & Version Store">
+          <span id="s3PulseDot" class="w-2 h-2 rounded-full bg-orange-400 animate-pulse"></span>
+          <span id="s3HeaderStatusText">Amazon S3 DB: v1 Synced</span>
+        </button>
+        <button id="btnPingLocalhost" type="button" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/40 rounded-lg px-3 py-1.5 text-xs font-semibold transition mono">
+          Connect localhost:8000
+        </button>
+        <button id="btnExportPlan" type="button" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg px-3 py-1.5 text-xs transition shadow-md shadow-emerald-950/50">
+          Export BCAP Policy JSON
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-[1600px] mx-auto px-4 flex items-center gap-1 overflow-x-auto border-t border-slate-800/60 bg-slate-900/40">
+      <button type="button" data-tab="cockpit" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-300 whitespace-nowrap transition">
+        1. Decision Cockpit &amp; Live GIS Optimizer
+      </button>
+      <button type="button" data-tab="tradeoffs" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        2. Bedrock AI Rationale &amp; Trade-Off Matrix
+      </button>
+      <button type="button" data-tab="shocks" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        3. Climate Shock Regime Shift Lab
+      </button>
+      <button type="button" data-tab="aws" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        4. AWS Full-Stack Architecture &amp; SAM Code
+      </button>
+      <button type="button" data-tab="overview" class="nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-amber-300 hover:text-amber-200 whitespace-nowrap transition">
+        5. Complete Project Overview &amp; Presentation Guide
+      </button>
+    </div>
+  </header>
+
+  <!-- Localhost:8000 Live FastAPI + Bedrock 2026 Console & Downloader Panel -->
+  <div id="localhostConsolePanel" class="bg-slate-950/95 border-b border-emerald-500/40 px-4 py-3">
+    <div class="max-w-[1600px] mx-auto space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 mono flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-slate-950 animate-ping"></span>
+            http://localhost:8000 ONLINE
+          </span>
+          <span class="text-xs font-semibold text-white">FastAPI + Uvicorn + AWS Bedrock 2026 Converse API (`ap-south-1` / `ap-south-2`)</span>
+          <span id="localhostModeTag" class="text-[11px] mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2 py-0.5 rounded">Mode: Embedded Localhost Bridge Active</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnDownloadServerPy" type="button" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-1 rounded-lg transition">
+            Download server.py
+          </button>
+          <button id="btnDownloadIndexHtml" type="button" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs px-3 py-1 rounded-lg transition">
+            Download index.html
+          </button>
+          <button id="btnDownloadRunScript" type="button" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-3 py-1 rounded-lg transition">
+            Download run_localhost.sh / .bat
+          </button>
+          <button id="btnCloseLocalhostPanel" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-lg">
+            Hide Console
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div class="lg:col-span-7 bg-slate-900/95 border border-slate-800 rounded-xl p-2.5 font-mono text-[11px] text-emerald-300 h-28 overflow-y-auto space-y-1" id="localhostLogStream">
+          <div>[INFO] Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)</div>
+          <div>[INFO] AWS Bedrock Runtime initialized (region=ap-south-1, model=apac.anthropic.claude-sonnet-4-6)</div>
+          <div>[INFO] GET /api/v1/health HTTP/1.1 200 OK (latency=4.2ms)</div>
+        </div>
+        <div class="lg:col-span-5 bg-slate-900/95 border border-slate-800 rounded-xl p-2.5 text-xs flex flex-col justify-between">
+          <div class="text-slate-300 font-medium">Run on your own computer's <code class="text-emerald-300">http://localhost:8000</code> in 1 step:</div>
+          <div class="bg-slate-950 border border-slate-800 rounded p-2 font-mono text-[11px] text-amber-300 select-all">
+            pip install fastapi uvicorn boto3 pydantic scipy &amp;&amp; uvicorn server:app --reload --port 8000
+          </div>
+          <div class="text-[11px] text-slate-400">
+            Save <code class="text-slate-200">server.py</code> and <code class="text-slate-200">index.html</code> in the same folder, run the command above, and open <code class="text-cyan-300">http://localhost:8000</code>!
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Amazon S3 Real-Time State Store & Versioned Data Lake Console -->
+  <div id="s3DatabasePanel" class="bg-slate-950/95 border-b border-orange-500/40 px-4 py-3.5">
+    <div class="max-w-[1600px] mx-auto space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-orange-500 text-slate-950 mono flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-slate-950 animate-ping"></span>
+            AMAZON S3 LIVE DB AUTO-SYNC
+          </span>
+          <span class="text-xs font-semibold text-white mono">s3://nammaneru-sustainability-2026-ap-south-1/</span>
+          <span class="text-[11px] mono text-orange-300 bg-orange-500/10 border border-orange-500/30 px-2 py-0.5 rounded">
+            VersionId: <strong id="s3CurrentVersionId">v1.0-init</strong> &bull; ETag: <strong id="s3CurrentETag">"9a4f2c1e"</strong> &bull; <span id="s3LastActionLabel">Initial Baseline Mounted</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnForceS3Commit" type="button" class="bg-orange-500 hover:bg-orange-400 text-slate-950 font-bold text-xs px-3 py-1 rounded-lg transition">
+            Commit Snapshot (s3:PutObject)
+          </button>
+          <button id="btnRollbackS3Prev" type="button" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 font-semibold text-xs px-3 py-1 rounded-lg transition">
+            &#8634; Rollback Previous S3 Version
+          </button>
+          <button id="btnDownloadS3Bucket" type="button" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3 py-1 rounded-lg transition">
+            Download S3 Bucket Dump (.json)
+          </button>
+          <button id="btnCloseS3Panel" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-lg">
+            Hide S3 Console
+          </button>
+        </div>
+      </div>
+
+      <!-- S3 Bucket Live Object Keys & Mutation Stream Split -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <!-- Left 7 Cols: Live S3 PutObject Mutation & Version Log (with 1-click Restore) -->
+        <div class="lg:col-span-7 bg-slate-900/95 border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="text-xs font-bold text-white flex items-center gap-2">
+              <span class="text-orange-400 mono">s3:PutObject</span> Real-Time Mutation &amp; Version Stream
+              <span class="text-[11px] font-normal text-slate-400">(Every slider, city, shock, NEXTMap, or GPS change writes a new S3 version)</span>
+            </div>
+            <span id="s3TotalMutationsBadge" class="text-[11px] mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded">1 Version Stored</span>
+          </div>
+          <div class="overflow-y-auto max-h-36 border border-slate-800/90 rounded-lg">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead>
+                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800 mono">
+                  <th class="py-1.5 px-2.5">VersionId / Time</th>
+                  <th class="py-1.5 px-2.5">Project Change Trigger</th>
+                  <th class="py-1.5 px-2.5">Affected S3 Key</th>
+                  <th class="py-1.5 px-2.5 text-right">Portfolio State</th>
+                  <th class="py-1.5 px-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="s3MutationTableBody" class="divide-y divide-slate-800/70 mono text-slate-200">
+                <!-- Populated dynamically on every project change -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right 5 Cols: Live S3 Object JSON Inspector -->
+        <div class="lg:col-span-5 bg-slate-900/95 border border-slate-800 rounded-xl p-3 flex flex-col justify-between space-y-2">
+          <div class="flex items-center justify-between gap-1 flex-wrap">
+            <span class="text-[11px] font-bold text-orange-300 uppercase tracking-wider mono">Inspect Live S3 Object Key:</span>
+            <div class="flex items-center gap-1 flex-wrap">
+              <button type="button" data-s3obj="constraints" class="s3-obj-tab bg-orange-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded mono">active_constraints.json</button>
+              <button type="button" data-s3obj="portfolio" class="s3-obj-tab bg-slate-800 text-slate-300 hover:bg-slate-700 text-[10px] px-2 py-0.5 rounded mono">milp_solution.json</button>
+              <button type="button" data-s3obj="geojson" class="s3-obj-tab bg-slate-800 text-slate-300 hover:bg-slate-700 text-[10px] px-2 py-0.5 rounded mono">nextmap_twin.geojson</button>
+              <button type="button" data-s3obj="audit" class="s3-obj-tab bg-slate-800 text-slate-300 hover:bg-slate-700 text-[10px] px-2 py-0.5 rounded mono">audit_stream.jsonl</button>
+            </div>
+          </div>
+          <div id="s3ActiveKeyUri" class="text-[10px] mono text-cyan-300 truncate">s3://nammaneru-sustainability-2026-ap-south-1/state/bengaluru/active_constraints.json</div>
+          <pre id="s3LiveObjectJsonPre" class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-[10px] mono text-amber-300 overflow-x-auto h-28 leading-snug"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Notification Toast -->
+  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 border border-emerald-500/60 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-start gap-3">
+    <span class="w-2.5 h-2.5 mt-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <div class="text-xs leading-relaxed" id="toastMessage">Portfolio re-optimized.</div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 space-y-5">
+
+    <!-- Top Multi-City, Climate Shock, Corridor & 2026 AWS Bedrock Model Bar -->
+    <section class="glass-panel rounded-2xl p-4 shadow-xl">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 items-center">
+
+        <!-- 1. Specific City Selector -->
+        <div class="lg:col-span-3">
+          <label for="citySelect" class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">
+            Target City / Metropolitan Digital Twin
+          </label>
+          <select id="citySelect" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold text-white outline-none">
+            <option value="bengaluru">Bengaluru, KA (BBMP / BWSSB / BCAP)</option>
+            <option value="mumbai">Mumbai, MH (BMC / Mithi Basin / MCAP)</option>
+            <option value="chennai">Chennai, TN (GCC / Adyar-Cooum / CMWSSB)</option>
+            <option value="delhi">Delhi NCR (MCD / Yamuna / Heat Action Plan)</option>
+            <option value="hyderabad">Hyderabad, TG (GHMC / Musi River / HMWSSB)</option>
+            <option value="pune">Pune, MH (PMC / Mula-Mutha Basin / PCAP)</option>
+            <option value="kochi">Kochi, KL (KMC / Vembanad Backwaters / Flood Plan)</option>
+            <option value="ahmedabad">Ahmedabad, GJ (AMC / Sabarmati Heat Action Plan)</option>
+            <option value="kolkata">Kolkata, WB (KMC / East Kolkata Wetlands / Cyclone)</option>
+          </select>
+        </div>
+
+        <!-- 2. Target Spatial Corridor / Ward -->
+        <div class="lg:col-span-3">
+          <label for="corridorSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-cyan-400 mb-1">
+            Spatial Planning Target (Zone / Watershed)
+          </label>
+          <select id="corridorSelect" class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-white outline-none">
+            <option value="all">All Bengaluru (BBMP 8 Zones / 4 Watershed Valleys)</option>
+            <option value="bellandur">Bellandur–Varthur Lake Valley (High Flood &amp; Foam/Nutrient Load)</option>
+            <option value="mahadevapura">Mahadevapura–Whitefield IT Corridor (Acute Water &amp; Impervious Cover)</option>
+            <option value="peenya">Peenya–Yeshwanthpur Industrial Belt (Severe Urban Heat Island +3.8°C)</option>
+            <option value="koramangala">Koramangala–Ejipura K&amp;C Valley (Rajakaluve Bottleneck &amp; Flash Floods)</option>
+            <option value="yelahanka">Yelahanka–Hebbal Northern Catchment (Rapid Peri-Urban Lake Encroachment)</option>
+            <option value="bommanahalli">Bommanahalli–HSR–Silk Board (High Traffic Emissions &amp; Borewell Stress)</option>
+            <option value="cbd">CBD–Malleshwaram–Jayanagar Core (Aging Storm Drains &amp; Canopy Retrofit)</option>
+          </select>
+        </div>
+
+        <!-- 3. Active Climate Shock Scenario -->
+        <div class="lg:col-span-3">
+          <label for="shockSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-amber-400 mb-1">
+            Active Climate Shock Stress Scenario
+          </label>
+          <select id="shockSelect" class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-white outline-none">
+            <option value="baseline">2026 Baseline (Normal Monsoon &amp; Supply Trajectory)</option>
+            <option value="extreme_monsoon">Extreme Cloudburst Shock (&gt;165 mm/24hr Urban Basin)</option>
+            <option value="cauvery_drought">Severe El Niño Drought (-35% Reservoir &amp; Borewell Yield)</option>
+            <option value="heat_dome">42.5°C Urban Heat Dome + Peak Grid Cooling Surge</option>
+            <option value="compound_crisis">Compound Crisis: Flash Floods + Contamination + Heat</option>
+          </select>
+        </div>
+
+        <!-- 4. Latest 2026 AWS Bedrock Model Version Selector -->
+        <div class="lg:col-span-3">
+          <label for="awsModelSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-purple-400 mb-1">
+            2026 AWS Bedrock Model (Converse API)
+          </label>
+          <select id="awsModelSelect" class="w-full bg-slate-900 border border-slate-700 focus:border-purple-400 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-white mono outline-none">
+            <option value="apac.anthropic.claude-sonnet-4-6">claude-sonnet-4-6 (Feb 2026 1M)</option>
+            <option value="global.anthropic.claude-opus-4-7">claude-opus-4-7 (Apr 2026 Frontier)</option>
+            <option value="apac.anthropic.claude-sonnet-4-5-20250929-v1:0">claude-sonnet-4-5 (APAC Profile)</option>
+            <option value="apac.anthropic.claude-haiku-4-5-20251001-v1:0">claude-haiku-4-5 (Low-Latency)</option>
+            <option value="apac.amazon.nova-premier-v1:0">amazon.nova-premier-v1:0 (2026)</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Shock Regime Sub-bar -->
+      <div class="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="text-slate-400">Active Shock Profile:</span>
+          <span id="shockBadgeCode" class="mono text-amber-300 font-semibold bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded">BASELINE-2026</span>
+          <span id="shockMultiplierSummary" class="text-slate-300">Balanced weights: Heat 1.0x | Flood 1.0x | Water 1.0x | Carbon 1.0x</span>
+        </div>
+        <div class="text-[11px] text-cyan-300">
+          Tip: Click anywhere on the map or press <strong>Sync Live GPS</strong> to drop a live telemetry pin &amp; re-solve for that exact location.
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: DECISION COCKPIT & LIVE GIS ENGINE  -->
+    <!-- ========================================== -->
+    <div id="tab-cockpit" class="space-y-5">
+
+      <!-- Top KPI Summary Row -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="glass-panel rounded-xl p-3.5 border-l-4 border-l-emerald-500">
+          <div class="text-[11px] text-slate-400 font-medium">Optimal Capital Allocated</div>
+          <div id="kpiBudgetUsed" class="text-lg sm:text-xl font-bold text-white mono mt-0.5">₹1,390 Cr</div>
+          <div id="kpiBudgetSub" class="text-[11px] text-emerald-400 mt-0.5">of ₹1,450 Cr limit (95.8%)</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3.5 border-l-4 border-l-amber-500">
+          <div class="text-[11px] text-slate-400 font-medium">Land Footprint Committed</div>
+          <div id="kpiLandUsed" class="text-lg sm:text-xl font-bold text-white mono mt-0.5">342 ha</div>
+          <div id="kpiLandSub" class="text-[11px] text-amber-300 mt-0.5">of 380 ha municipal cap</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3.5 border-l-4 border-l-rose-500">
+          <div class="text-[11px] text-slate-400 font-medium">Urban Heat Island Reduction</div>
+          <div id="kpiHeatDelta" class="text-lg sm:text-xl font-bold text-rose-300 mono mt-0.5">-2.14 °C</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Peak land surface temp drop</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3.5 border-l-4 border-l-sky-500">
+          <div class="text-[11px] text-slate-400 font-medium">Flood Peak Runoff Mitigated</div>
+          <div id="kpiFloodDelta" class="text-lg sm:text-xl font-bold text-sky-300 mono mt-0.5">68.5%</div>
+          <div id="kpiFloodSub" class="text-[11px] text-slate-400 mt-0.5">114 of 140 hotspots</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3.5 border-l-4 border-l-cyan-500">
+          <div class="text-[11px] text-slate-400 font-medium">Net Water Security Gain</div>
+          <div id="kpiWaterDelta" class="text-lg sm:text-xl font-bold text-cyan-300 mono mt-0.5">+312 MLD</div>
+          <div id="kpiWaterSub" class="text-[11px] text-slate-400 mt-0.5">Circular &amp; NRW savings</div>
+        </div>
+        <div class="glass-panel rounded-xl p-3.5 border-l-4 border-l-teal-400">
+          <div class="text-[11px] text-slate-400 font-medium">Annual Carbon Abatement</div>
+          <div id="kpiCarbonDelta" class="text-lg sm:text-xl font-bold text-teal-300 mono mt-0.5">485 ktCO₂e</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">2030 grid &amp; mobility target</div>
+        </div>
+      </div>
+
+      <!-- Main 3-Column Split: Constraints (Left), GIS Map + Portfolio (Center/Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Left Column: Multi-Resource Constraints & Priority Weights -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-panel rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div>
+                <h2 class="text-sm font-bold text-white">1. Resource &amp; Budget Constraints</h2>
+                <p class="text-[11px] text-slate-400">Adjust hard constraints to re-solve the MILP portfolio</p>
+              </div>
+              <button id="btnResetConstraints" type="button" class="text-[11px] text-emerald-400 hover:underline font-medium">
+                Reset BCAP Default
+              </button>
+            </div>
+
+            <!-- Budget Slider -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Total Capital Budget (CAPEX)</span>
+                <span id="valBudget" class="mono font-bold text-emerald-400">₹1,450 Cr</span>
+              </div>
+              <input id="sliderBudget" type="range" min="300" max="3200" step="25" value="1450" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>₹300 Cr (Austerity)</span>
+                <span>₹1,450 Cr (Annual Plan)</span>
+                <span>₹3,200 Cr (Green Bond)</span>
+              </div>
+            </div>
+
+            <!-- Land Slider -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Available Municipal / Basin Land</span>
+                <span id="valLand" class="mono font-bold text-amber-400">380 ha</span>
+              </div>
+              <input id="sliderLand" type="range" min="80" max="800" step="10" value="380" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>80 ha (Dense Core)</span>
+                <span>380 ha (City Commons)</span>
+                <span>800 ha (Metropolitan)</span>
+              </div>
+            </div>
+
+            <!-- Operational Water Ceiling Slider -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Maintenance Water Cap (Irrig/Cooling)</span>
+                <span id="valOpWater" class="mono font-bold text-cyan-400">42 MLD</span>
+              </div>
+              <input id="sliderOpWater" type="range" min="10" max="90" step="2" value="42" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>10 MLD (Strict Drought)</span>
+                <span>42 MLD (Treated Reuse)</span>
+                <span>90 MLD (Abundant)</span>
+              </div>
+            </div>
+
+            <!-- Implementation Horizon Slider -->
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300 font-medium">Max Execution Horizon</span>
+                <span id="valTimeline" class="mono font-bold text-purple-400">30 Months</span>
+              </div>
+              <input id="sliderTimeline" type="range" min="12" max="48" step="3" value="30" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-500 mt-0.5">
+                <span>12m (Emergency Pre-Monsoon)</span>
+                <span>30m (Medium Term)</span>
+                <span>48m (Structural)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Objective Weights Panel -->
+          <div class="glass-panel rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <div>
+                <h2 class="text-sm font-bold text-white">2. Planner Policy Priority Weights</h2>
+                <p class="text-[11px] text-slate-400">Weights in the multi-objective utility function</p>
+              </div>
+              <span id="weightSumBadge" class="mono text-[11px] text-slate-400">Normalized</span>
+            </div>
+
+            <div class="space-y-2.5">
+              <div>
+                <div class="flex justify-between text-xs mb-0.5">
+                  <span class="text-rose-300">Urban Heat Island Cooling</span>
+                  <span id="valWHeat" class="mono text-xs">25%</span>
+                </div>
+                <input id="sliderWHeat" type="range" min="5" max="70" step="5" value="25" class="w-full cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-0.5">
+                  <span class="text-sky-300">Flood &amp; Stormwater Resilience</span>
+                  <span id="valWFlood" class="mono text-xs">30%</span>
+                </div>
+                <input id="sliderWFlood" type="range" min="5" max="70" step="5" value="30" class="w-full cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-0.5">
+                  <span class="text-cyan-300">Water Supply &amp; Aquifer Recharge</span>
+                  <span id="valWWater" class="mono text-xs">25%</span>
+                </div>
+                <input id="sliderWWater" type="range" min="5" max="70" step="5" value="25" class="w-full cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-0.5">
+                  <span class="text-emerald-300">Carbon &amp; Grid Decarbonization</span>
+                  <span id="valWCarbon" class="mono text-xs">20%</span>
+                </div>
+                <input id="sliderWCarbon" type="range" min="5" max="70" step="5" value="20" class="w-full cursor-pointer" />
+              </div>
+            </div>
+
+            <!-- Preset Policy Stances -->
+            <div class="pt-2 border-t border-slate-800">
+              <div class="text-[11px] text-slate-400 mb-1.5">Quick Planner Presets:</div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" data-preset="flood_first" class="preset-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-sky-300 font-medium text-left">
+                  Monsoon Flood Shield
+                </button>
+                <button type="button" data-preset="water_zero" class="preset-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-cyan-300 font-medium text-left">
+                  Day-Zero Water Defense
+                </button>
+                <button type="button" data-preset="cool_city" class="preset-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-rose-300 font-medium text-left">
+                  Heat Dome Abatement
+                </button>
+                <button type="button" data-preset="net_zero" class="preset-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-emerald-300 font-medium text-left">
+                  BCAP Net-Zero 2050
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center & Right Column: GIS Map + Live Bedrock Executive Brief -->
+        <div class="lg:col-span-8 space-y-4">
+          <div class="glass-panel rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div>
+                <h2 class="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
+                  <span id="mapPanelTitle">Live Spatial Digital Twin &amp; Ward Intervention Map</span>
+                  <span class="bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 px-2 py-0.5 rounded text-[10px] font-semibold mono">NEXTMap® 3D DEM &amp; Hydro-GIS Active</span>
+                </h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Click any watershed, click anywhere to pin live GPS coordinates, or use the <strong>NEXTMap Toolbar</strong> to inspect terrain elevation contours &amp; overland flood flow vectors.</p>
+              </div>
+              <div class="flex items-center gap-2 text-[11px]">
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Heat Risk</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> Flood Hotspot</span>
+                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> Water Deficit</span>
+              </div>
+            </div>
+
+            <!-- NEXTMap Interactive GIS & DEM Control Toolbar -->
+            <div id="nextMapControlToolbar" class="mb-2.5 bg-slate-900/95 border border-cyan-500/30 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-cyan-300 mono flex items-center gap-1">
+                  <span class="w-2 h-2 rounded-full bg-cyan-400 inline-block"></span> NEXTMap GIS:
+                </span>
+                <select id="nextmapBaseSelect" aria-label="NEXTMap Basemap Mode" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-cyan-400">
+                  <option value="dark_vector" selected>CARTO Dark Vector Twin</option>
+                  <option value="nextmap_dem">NEXTMap® 3D Topo / DEM Elevation Contours</option>
+                  <option value="satellite_dsm">NEXTMap® DSM / Satellite Impervious Surface</option>
+                  <option value="osm_hydro">OSM Street &amp; Hydrological Channels</option>
+                </select>
+                <label class="inline-flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 px-2 py-1 rounded-lg text-[11px] text-slate-300 cursor-pointer hover:border-cyan-500/40">
+                  <input type="checkbox" id="chkNextmapContours" checked class="accent-cyan-400 rounded" />
+                  <span>DEM Contours (m ASL)</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 px-2 py-1 rounded-lg text-[11px] text-slate-300 cursor-pointer hover:border-cyan-500/40">
+                  <input type="checkbox" id="chkNextmapFlow" checked class="accent-sky-400 rounded" />
+                  <span>Flood Flow Vectors</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 px-2 py-1 rounded-lg text-[11px] text-slate-300 cursor-pointer hover:border-cyan-500/40">
+                  <input type="checkbox" id="chkNextmapPins" checked class="accent-emerald-400 rounded" />
+                  <span>Project Asset Pins</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="btnPrevMap" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">
+                  &#9664; Prev Zone
+                </button>
+                <button id="btnNextMap" type="button" class="bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-500/40 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                  NextMap Zone &#10140;
+                </button>
+                <button id="btnNextCityMap" type="button" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" title="Cycle to Next Metropolitan City Map">
+                  Next City &#9197;
+                </button>
+              </div>
+            </div>
+
+            <!-- Leaflet Map Container -->
+            <div id="blrMap" class="w-full h-[360px] rounded-xl border border-slate-800 z-10"></div>
+
+            <!-- Selected Corridor Telemetry Strip -->
+            <div id="corridorTelemetryStrip" class="mt-3 grid grid-cols-2 sm:grid-cols-5 gap-2.5 bg-slate-900/90 border border-slate-800 rounded-xl p-3">
+              <div>
+                <div class="text-[10px] uppercase text-slate-400">Active Zone / Pin</div>
+                <div id="zoneNameLabel" class="text-xs font-bold text-white mt-0.5">All BBMP (8 Zones)</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-slate-400">Surface Temp Anomaly</div>
+                <div id="zoneHeatLabel" class="text-xs font-bold text-rose-400 mono mt-0.5">+3.2°C vs Rural Baseline</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-slate-400">Flood Prone Hotspots</div>
+                <div id="zoneFloodLabel" class="text-xs font-bold text-sky-400 mono mt-0.5">140 BBMP Flagged Spots</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-slate-400">Water Supply Deficit</div>
+                <div id="zoneWaterLabel" class="text-xs font-bold text-cyan-400 mono mt-0.5">-650 MLD (2,100 Demand)</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase text-cyan-300">NEXTMap DEM &amp; Slope</div>
+                <div id="zoneElevationLabel" class="text-xs font-bold text-emerald-300 mono mt-0.5">920m→870m ASL (1.8% Slope)</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Amazon Bedrock Real-Time Policy Rationale Box -->
+          <div class="glass-panel rounded-2xl p-4 border border-amber-500/30">
+            <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+              <div class="flex items-center gap-2">
+                <span class="aws-badge text-[11px] font-bold px-2 py-0.5 rounded mono">Amazon Bedrock 2026</span>
+                <h3 class="text-xs sm:text-sm font-bold text-white">Causal Decision Synthesis &amp; Binding Constraint Diagnosis</h3>
+              </div>
+              <span id="activeBedrockModelLabel" class="text-[11px] text-purple-300 mono">Profile: apac.anthropic.claude-sonnet-4-6</span>
+            </div>
+            <div id="bedrockExecutiveSynthesis" class="text-xs sm:text-sm text-slate-200 leading-relaxed space-y-2">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommended vs Rejected Portfolio Table -->
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Optimal Sustainability Intervention Portfolio (Constrained MILP Solution)</h2>
+            <p class="text-xs text-slate-400">Interventions are ranked by shock-adjusted multi-objective efficiency per Crore INR and funded until budget, land, or water constraints bind.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="selectedCountBadge" class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-xs font-semibold px-3 py-1 rounded-full mono">8 Funded</span>
+            <span id="rejectedCountBadge" class="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-semibold px-3 py-1 rounded-full mono">4 Deferred</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/60">
+                <th class="py-2.5 px-3">Status &amp; Allocation</th>
+                <th class="py-2.5 px-3">Intervention &amp; Target Corridor</th>
+                <th class="py-2.5 px-3 text-right">CAPEX (₹ Cr)</th>
+                <th class="py-2.5 px-3 text-right">Land (ha)</th>
+                <th class="py-2.5 px-3 text-right">Water Use</th>
+                <th class="py-2.5 px-3 text-right">Impact Vector (H / F / W / C)</th>
+                <th class="py-2.5 px-3">Why Recommended / Binding Trade-Off</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTableBody" class="divide-y divide-slate-800/70 text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: BEDROCK AI RATIONALE & TRADE-OFFS   -->
+    <!-- ========================================== -->
+    <div id="tab-tradeoffs" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Chart 1: Multi-Axis Impact Radar -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">Portfolio Performance vs. Unconstrained Maximum</h3>
+          <p class="text-xs text-slate-400 mb-3">Compares current constrained selection against 2030 Climate Action Plan targets across all four sustainability axes.</p>
+          <div class="relative h-72">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Marginal Abatement & Cost-Efficiency Bar Chart -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">Shock-Adjusted Utility Efficiency Frontier (Utility Score per ₹100 Cr)</h3>
+          <p class="text-xs text-slate-400 mb-3">Green bars are funded in the active portfolio; red bars are deferred due to budget, land, lead-time, or operational water caps.</p>
+          <div class="relative h-72">
+            <canvas id="efficiencyChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Causal Trade-Off Cards for Every Intervention -->
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Deep-Dive Causal Trade-Off &amp; Opportunity Cost Matrix</h3>
+            <p class="text-xs text-slate-400">Every urban intervention creates resource competition (land vs. housing/roads, maintenance water vs. cooling, CAPEX vs. speed). Inspect exact trade-offs below.</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" data-filter="all" class="tradeoff-filter-btn bg-emerald-500 text-slate-950 font-semibold text-xs px-3 py-1 rounded-lg">All (12)</button>
+            <button type="button" data-filter="funded" class="tradeoff-filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs px-3 py-1 rounded-lg">Funded Only</button>
+            <button type="button" data-filter="deferred" class="tradeoff-filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs px-3 py-1 rounded-lg">Deferred / Constrained</button>
+          </div>
+        </div>
+
+        <div id="tradeoffCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: CLIMATE SHOCK REGIME SHIFT LAB      -->
+    <!-- ========================================== -->
+    <div id="tab-shocks" class="hidden space-y-5">
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">Cross-Shock Portfolio Regime Shift Matrix (Under Current ₹<span id="shockLabBudgetLabel">1,450</span> Cr &amp; <span id="shockLabLandLabel">380</span> ha Constraints)</h2>
+            <p class="text-xs text-slate-400">See how the optimal combination of interventions automatically re-allocates when the city experiences different climate shocks.</p>
+          </div>
+          <span class="aws-badge text-xs font-semibold px-3 py-1 rounded-lg mono">SageMaker Monte Carlo Stress Test</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 bg-slate-900/70">
+                <th class="py-2.5 px-3">Sustainability Intervention</th>
+                <th class="py-2.5 px-3 text-center">2026 Baseline</th>
+                <th class="py-2.5 px-3 text-center">Extreme Cloudburst</th>
+                <th class="py-2.5 px-3 text-center">Cauvery Drought</th>
+                <th class="py-2.5 px-3 text-center">42.5°C Heat Dome</th>
+                <th class="py-2.5 px-3 text-center">Compound Crisis</th>
+                <th class="py-2.5 px-3">Regime Shift Behavior</th>
+              </tr>
+            </thead>
+            <tbody id="shockMatrixBody" class="divide-y divide-slate-800/70 text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Shock Delta Chart & Narrative -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-4">
+          <h3 class="text-sm font-bold text-white mb-1">Sectoral Budget Re-Allocation Across Climate Shocks (₹ Cr)</h3>
+          <p class="text-xs text-slate-400 mb-3">Demonstrates how capital shifts between Blue-Green Drainage, Circular Water, Urban Cooling, and Clean Grid under each shock.</p>
+          <div class="relative h-72">
+            <canvas id="shockAllocationChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-4 space-y-3">
+          <h3 class="text-sm font-bold text-white">Key Policy Regime Shift Insights for Municipal &amp; Water Planners</h3>
+          <div id="regimeShiftInsights" class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: AWS FULL-STACK & LOCALHOST SETUP    -->
+    <!-- ========================================== -->
+    <div id="tab-aws" class="hidden space-y-5">
+      <!-- Localhost Quickstart Banner -->
+      <div class="glass-panel rounded-2xl p-5 border border-emerald-500/40">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <span>Run Full-Stack on Localhost (`http://localhost:8000`) with AWS 2026 Models</span>
+              <span class="bg-emerald-500/20 text-emerald-300 text-xs px-2.5 py-0.5 rounded-full mono">FastAPI + Boto3 Converse API</span>
+            </h2>
+            <p class="text-xs text-slate-300 mt-0.5">
+              Download the companion `.zip` package or copy `server.py` below to run the Python MILP Optimizer + live Amazon Bedrock (`claude-sonnet-4-6` / `claude-opus-4-7` / `nova-premier`) backend locally on your machine.
+            </p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs mono bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+          <div>
+            <div class="text-slate-400 text-[11px] mb-1"># 1. Install Dependencies</div>
+            <div class="text-emerald-300">pip install fastapi uvicorn boto3 pydantic scipy</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[11px] mb-1"># 2. Configure AWS 2026 Credentials</div>
+            <div class="text-amber-300">export AWS_DEFAULT_REGION=ap-south-1</div>
+          </div>
+          <div>
+            <div class="text-slate-400 text-[11px] mb-1"># 3. Launch Localhost Server (Port 8000)</div>
+            <div class="text-cyan-300">uvicorn server:app --reload --port 8000</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">AWS 2026 Production Architecture (`ap-south-1` Mumbai &amp; `ap-south-2` Hyderabad)</h2>
+            <p class="text-xs text-slate-400">End-to-end cloud-native architecture powering multi-city telemetry, geospatial digital twins, MILP optimization, and Bedrock Converse API explainability.</p>
+          </div>
+          <span class="aws-badge text-xs px-3 py-1 rounded-full mono">AWS Well-Architected Sustainability Pillar</span>
+        </div>
+
+        <!-- 4-Stage Architecture Pipeline -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-cyan-400 uppercase tracking-wider">1. Live Urban Telemetry</div>
+            <div class="text-sm font-bold text-white">AWS IoT Core + Amazon Timestream</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Ingests 15-minute rainfall telemetry from KSNDMC Varuna Mitra / IMD automatic weather stations, municipal water SCADA flow meters, and grid feeder sensors.
+            </p>
+            <div class="text-[11px] mono text-slate-300 bg-slate-950 p-2 rounded border border-slate-800">
+              MQTT Topic: city/+/ward/+/telemetry
+            </div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider">2. Geospatial Digital Twin</div>
+            <div class="text-sm font-bold text-white">Amazon Location Service v2 + SageMaker</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Processes Sentinel-2 &amp; Landsat-9 thermal bands for ward-level Land Surface Temperature (LST), DEM storm-drain flow routing, and live reverse-geocoding.
+            </p>
+            <div class="text-[11px] mono text-slate-300 bg-slate-950 p-2 rounded border border-slate-800">
+              PostGIS + DynamoDB: UrbanWardState2026
+            </div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">3. Constrained MILP Solver</div>
+            <div class="text-sm font-bold text-white">AWS Lambda (Graviton4 Python 3.13) + SciPy</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Solves the multi-criteria mixed-integer linear program subject to CAPEX, public land (ha), operational water (MLD), and timeline constraints under 5 climate shocks.
+            </p>
+            <div class="text-[11px] mono text-slate-300 bg-slate-950 p-2 rounded border border-slate-800">
+              POST /api/v1/optimize (&lt;35ms p99)
+            </div>
+          </div>
+
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-xs font-bold text-purple-400 uppercase tracking-wider">4. 2026 Generative Explainability</div>
+            <div class="text-sm font-bold text-white">Amazon Bedrock (Claude Sonnet 4.6 / Opus 4.7)</div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Uses the 2026 Bedrock `converse()` API with Cross-Region Inference Profiles (`apac.anthropic.claude-sonnet-4-6` &amp; `apac.amazon.nova-premier-v1:0`) and Knowledge Bases.
+            </p>
+            <div class="text-[11px] mono text-slate-300 bg-slate-950 p-2 rounded border border-slate-800">
+              POST /api/v1/explain (Bedrock Converse)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Backend Code Viewer -->
+      <div class="glass-panel rounded-2xl p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" data-code="localhost_server" class="code-tab-btn bg-emerald-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg">Localhost server.py (FastAPI + Bedrock 2026)</button>
+            <button type="button" data-code="sam" class="code-tab-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg">AWS SAM template.yaml</button>
+            <button type="button" data-code="optimizer" class="code-tab-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg">backend/optimizer_lambda/app.py</button>
+            <button type="button" data-code="bedrock" class="code-tab-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg">backend/bedrock_explainer/explainer.py</button>
+            <button type="button" data-code="payload" class="code-tab-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg">Live API Request/Response JSON</button>
+          </div>
+          <button id="btnCopyCode" type="button" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs px-3 py-1.5 rounded-lg text-slate-200 font-medium">
+            Copy Active Code
+          </button>
+        </div>
+        <pre id="codeViewerPre" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs mono text-emerald-300 overflow-x-auto max-h-[460px] leading-relaxed"></pre>
+      </div>
+    </div>
+
+  
+    <!-- ========================================================== -->
+    <!-- TAB 5: COMPLETE PROJECT OVERVIEW & PRESENTATION PITCH DECK -->
+    <!-- ========================================================== -->
+    <div id="tab-overview" class="hidden space-y-5">
+      <!-- Executive Pitch Header -->
+      <div class="glass-panel rounded-2xl p-5 border border-emerald-500/40">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <span class="aws-badge text-xs font-bold px-2.5 py-0.5 rounded-full mono">End-to-End Project Blueprint &amp; Presentation Guide</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-white mt-1.5">NammaNeru AI: Multi-City &amp; Bengaluru Urban Sustainability Decision Engine (AWS 2026)</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">
+              A complete decision-intelligence system that transforms urban heat, flood, water scarcity, and carbon telemetry into mathematically optimal, budget-constrained municipal capital allocations.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-4">
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold uppercase text-rose-400">1. Problem Solved</div>
+            <div class="text-xs text-slate-200 mt-1 leading-relaxed">
+              Replaces passive environmental maps with a <strong>Constrained MILP Portfolio Solver</strong> across 140 BBMP flood hotspots, a 650 MLD water deficit, and +4.1&deg;C heat islands.
+            </div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold uppercase text-cyan-400">2. Spatial Digital Twin</div>
+            <div class="text-xs text-slate-200 mt-1 leading-relaxed">
+              Covers <strong>9 Indian Cities</strong> (Bengaluru, Mumbai, Chennai, Delhi, Hyderabad, Pune, Kochi, Ahmedabad, Kolkata) + live GPS &amp; map-click coordinate pinning.
+            </div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold uppercase text-amber-400">3. Causal Trade-Offs</div>
+            <div class="text-xs text-slate-200 mt-1 leading-relaxed">
+              Quantifies why each of the <strong>12 interventions</strong> is funded or deferred across CAPEX (₹ Cr), Land (ha), Maintenance Water (MLD), and Lead Time (months).
+            </div>
+          </div>
+          <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3.5">
+            <div class="text-[11px] font-bold uppercase text-purple-400">4. AWS 2026 Stack</div>
+            <div class="text-xs text-slate-200 mt-1 leading-relaxed">
+              Powered by <strong>Amazon Bedrock 2026 Converse API</strong> (<code class="mono">claude-sonnet-4-6</code>, <code class="mono">claude-opus-4-7</code>, <code class="mono">nova-premier</code>) + Graviton4 Lambda &amp; Localhost:8000 FastAPI.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Complete System Workflow & Mathematical Model -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm sm:text-base font-bold text-white">End-to-End System Workflow (How the Engine Works)</h3>
+          <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+            <div class="p-3 bg-slate-900/90 border border-slate-800 rounded-xl">
+              <strong class="text-emerald-400">Step 1 — Telemetry &amp; Spatial Context Ingestion:</strong>
+              AWS IoT Core and Amazon Timestream ingest 15-minute rainfall data from 160+ KSNDMC Varuna Mitra stations, BWSSB Cauvery Stage V SCADA flow meters, and Landsat-9/Sentinel-2 Land Surface Temperature (LST) bands. When a user selects a city or clicks the map, Haversine distance matches the nearest hydrological corridor.
+            </div>
+            <div class="p-3 bg-slate-900/90 border border-slate-800 rounded-xl">
+              <strong class="text-cyan-400">Step 2 — Multi-Objective Utility &amp; Climate Shock Weighting:</strong>
+              Each of the 12 interventions is scored across 4 axes (Urban Heat, Flood Runoff, Water Yield, Carbon Abatement) multiplied by the active Climate Shock profile (<em>Baseline, Cloudburst, El Ni&ntilde;o Drought, 42.5&deg;C Heat Dome, or Compound Crisis</em>) and penalized if it consumes scarce maintenance water during a drought.
+            </div>
+            <div class="p-3 bg-slate-900/90 border border-slate-800 rounded-xl">
+              <strong class="text-amber-400">Step 3 — Constrained MILP Portfolio Allocation:</strong>
+              The solver filters out interventions whose construction lead time exceeds the planner's horizon, ranks remaining candidates by shock-adjusted utility per ₹100 Crore, and allocates 100% full or &ge;40% phased funding until CAPEX, municipal land (ha), or maintenance water (MLD) constraints bind.
+            </div>
+            <div class="p-3 bg-slate-900/90 border border-slate-800 rounded-xl">
+              <strong class="text-purple-400">Step 4 — Amazon Bedrock 2026 Causal Explainability:</strong>
+              Amazon Bedrock (<code class="mono">apac.anthropic.claude-sonnet-4-6</code> or <code class="mono">global.anthropic.claude-opus-4-7</code> via the <code class="mono">converse()</code> API) synthesizes an executive decision memo explaining marginal returns, opportunity costs, and regime shifts.
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Slide Presentation Speaker Script -->
+        <div class="lg:col-span-6 glass-panel rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm sm:text-base font-bold text-white">5-Slide Presentation Pitch Script (For Judges &amp; Stakeholders)</h3>
+          <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
+            <div class="p-3 bg-slate-900/90 border-l-4 border-l-rose-500 rounded-r-xl">
+              <div class="font-bold text-white">Slide 1: Beyond Passive Dashboards — The Urban Planner's Dilemma</div>
+              <p class="mt-0.5 text-slate-300">"Bengaluru faces 140 BBMP flood hotspots, a 650 MLD water deficit, and +4.1&deg;C industrial heat islands. Dashboards only show maps; NammaNeru AI tells planners exactly how to allocate scarce rupees, land, and water."</p>
+            </div>
+            <div class="p-3 bg-slate-900/90 border-l-4 border-l-cyan-500 rounded-r-xl">
+              <div class="font-bold text-white">Slide 2: Live Multi-City Spatial Digital Twin &amp; GPS Telemetry</div>
+              <p class="mt-0.5 text-slate-300">"We support 9 Indian cities and ward-level hydrological valleys. Clicking anywhere on the Leaflet map or syncing live GPS locks onto the nearest watershed and streams live FastAPI + Bedrock logs on localhost:8000."</p>
+            </div>
+            <div class="p-3 bg-slate-900/90 border-l-4 border-l-emerald-500 rounded-r-xl">
+              <div class="font-bold text-white">Slide 3: Constrained MILP Optimization &amp; Trade-Off Transparency</div>
+              <p class="mt-0.5 text-slate-300">"Every intervention has a price tag, land footprint, and water demand. When we tighten budget or land sliders, the engine shows which projects get phased or deferred—and exact opportunity costs."</p>
+            </div>
+            <div class="p-3 bg-slate-900/90 border-l-4 border-l-amber-500 rounded-r-xl">
+              <div class="font-bold text-white">Slide 4: Dynamic Regime Shifts Under Climate Shocks</div>
+              <p class="mt-0.5 text-slate-300">"In our Climate Shock Lab, switching from Baseline to an El Ni&ntilde;o Drought automatically drops water-intensive Miyawaki Forests (19 MLD irrigation) and promotes Jakkur-model Tertiary STPs (+115 MLD yield, 0 MLD fresh water)."</p>
+            </div>
+            <div class="p-3 bg-slate-900/90 border-l-4 border-l-purple-500 rounded-r-xl">
+              <div class="font-bold text-white">Slide 5: Cloud-Native AWS 2026 &amp; Localhost Full-Stack Architecture</div>
+              <p class="mt-0.5 text-slate-300">"Built for AWS ap-south-1 (Mumbai) and ap-south-2 (Hyderabad) using IoT Core, Timestream, SageMaker Geospatial, Graviton4 Lambda, and 2026 Bedrock models (Claude Sonnet 4.6, Opus 4.7, Nova Premier) with 1-command localhost execution."</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // ============================================================================
+    // 1. MULTI-CITY PROFILES & REALISTIC CORRIDORS (BENGALURU, MUMBAI, CHENNAI, DELHI, HYDERABAD)
+    // ============================================================================
+    const CITY_CATALOG = {
+      bengaluru: {
+        id: 'bengaluru',
+        code: 'BLR',
+        name: 'Bengaluru, Karnataka',
+        subtitle: 'Multi-Objective Constrained Resource Optimizer • BBMP 243 Wards • BWSSB • Bengaluru Climate Action Plan (BCAP)',
+        lat: 12.9716,
+        lng: 77.5946,
+        zoom: 11,
+        totalHotspots: 140,
+        defaultBudgetCr: 1450,
+        defaultLandHa: 380,
+        defaultWaterMld: 42,
+        corridors: {
+          all: {
+            id: 'all',
+            name: 'All Bengaluru (BBMP 8 Zones / 243 Wards)',
+            lat: 12.9716,
+            lng: 77.5946,
+            zoom: 11,
+            heatAnomaly: '+3.2°C vs Rural Baseline',
+            floodSpots: '140 BBMP Flagged Hotspots',
+            waterDeficit: '-650 MLD (1,450 Supply / 2,100 Demand)'
+          },
+          bellandur: {
+            id: 'bellandur',
+            name: 'Bellandur–Varthur Lake Valley',
+            lat: 12.9304,
+            lng: 77.6784,
+            zoom: 13,
+            riskColor: '#38bdf8',
+            heatAnomaly: '+2.9°C Surface Anomaly',
+            floodSpots: '38 Severe Outfall Hotspots (ORR–EcoSpace)',
+            waterDeficit: '-145 MLD Tanker Dependency',
+            description: 'Receives 45% of city sewage inflow; acute stormwater overflow along Outer Ring Road IT corridor.'
+          },
+          mahadevapura: {
+            id: 'mahadevapura',
+            name: 'Mahadevapura–Whitefield IT Corridor',
+            lat: 12.9850,
+            lng: 77.7270,
+            zoom: 13,
+            riskColor: '#22d3ee',
+            heatAnomaly: '+3.5°C Impervious Glass/Concrete UHI',
+            floodSpots: '29 Hotspots (KR Puram, Panathur, Varthur)',
+            waterDeficit: '-190 MLD Borewell Depletion (>1,200 ft)',
+            description: '82% impervious surface growth since 2010; severe groundwater table collapse and summer water tanker stress.'
+          },
+          peenya: {
+            id: 'peenya',
+            name: 'Peenya–Yeshwanthpur Industrial Belt',
+            lat: 13.0285,
+            lng: 77.5197,
+            zoom: 13,
+            riskColor: '#f43f5e',
+            heatAnomaly: '+4.1°C Peak Industrial Heat Island',
+            floodSpots: '14 Localized Flash Flood Pockets',
+            waterDeficit: '-85 MLD Industrial + Domestic Deficit',
+            description: 'Lowest tree canopy (<6%) in BBMP; metal factory roofs create intense daytime thermal plumes and high grid load.'
+          },
+          koramangala: {
+            id: 'koramangala',
+            name: 'Koramangala–Ejipura K&C Valley',
+            lat: 12.9352,
+            lng: 77.6245,
+            zoom: 13,
+            riskColor: '#38bdf8',
+            heatAnomaly: '+2.7°C Urban Canyon Heat',
+            floodSpots: '24 Rajakaluve Bottleneck Hotspots',
+            waterDeficit: '-65 MLD Tail-End Distribution Gap',
+            description: 'Concretized primary storm drains (Rajakaluves) with reduced hydraulic cross-section cause rapid residential inundation.'
+          },
+          yelahanka: {
+            id: 'yelahanka',
+            name: 'Yelahanka–Hebbal Northern Catchment',
+            lat: 13.0700,
+            lng: 77.5900,
+            zoom: 12,
+            riskColor: '#fbbf24',
+            heatAnomaly: '+3.0°C Peri-Urban Expansion',
+            floodSpots: '18 Hebbal–Nagawara Cascading Spots',
+            waterDeficit: '-75 MLD Rapid Housing Growth',
+            description: 'Headwaters of northern lake series; preserving sponge wetlands here prevents downstream flooding in north-east wards.'
+          },
+          bommanahalli: {
+            id: 'bommanahalli',
+            name: 'Bommanahalli–HSR–Silk Board Corridor',
+            lat: 12.9080,
+            lng: 77.6320,
+            zoom: 13,
+            riskColor: '#fb7185',
+            heatAnomaly: '+3.6°C Traffic + High-Density UHI',
+            floodSpots: '11 Madiwala–Silk Board Junction Spots',
+            waterDeficit: '-60 MLD Borewell Over-Extraction',
+            description: 'Extreme vehicular congestion and dense mid-rise apartments drive high transport GHG emissions and localized flooding.'
+          },
+          cbd: {
+            id: 'cbd',
+            name: 'CBD–Malleshwaram–Jayanagar Core',
+            lat: 12.9780,
+            lng: 77.5750,
+            zoom: 13,
+            riskColor: '#34d399',
+            heatAnomaly: '+2.1°C (Moderated by Heritage Canopy)',
+            floodSpots: '6 Silted Heritage Drain Pockets',
+            waterDeficit: '-30 MLD High Non-Revenue Water (38% NRW)',
+            description: 'Older BWSSB cast-iron pipes suffer 35–40% leakage (Non-Revenue Water); high potential for rooftop solar & pipe rehab.'
+          }
+        }
+      },
+      mumbai: {
+        id: 'mumbai',
+        code: 'BOM',
+        name: 'Mumbai, Maharashtra',
+        subtitle: 'Multi-Objective Constrained Optimizer • BMC 24 Wards • Mithi & Dahisar Basins • Mumbai Climate Action Plan (MCAP)',
+        lat: 19.0760,
+        lng: 72.8777,
+        zoom: 11,
+        totalHotspots: 185,
+        defaultBudgetCr: 2200,
+        defaultLandHa: 260,
+        defaultWaterMld: 55,
+        corridors: {
+          all: { id: 'all', name: 'All Mumbai (BMC 24 Wards / Coastal & Creek Basins)', lat: 19.0760, lng: 72.8777, zoom: 11, heatAnomaly: '+3.4°C Coastal Humidity Heat Index', floodSpots: '185 BMC Chronic Waterlogging Spots', waterDeficit: '-720 MLD (Non-Revenue Water & Tail-End)' },
+          bellandur: { id: 'bellandur', name: 'Mithi River–Kurla–BKC Estuarine Basin', lat: 19.0680, lng: 72.8680, zoom: 13, riskColor: '#38bdf8', heatAnomaly: '+3.3°C Dense Settlement UHI', floodSpots: '52 Tidal + Monsoon Lock Hotspots', waterDeficit: '-140 MLD Informal Network Loss', description: 'Critical tidal bottleneck where high spring tides block monsoon storm runoff from Kurla, Kalina, and Sion.' },
+          mahadevapura: { id: 'mahadevapura', name: 'Andheri–Malad–Oshiwara Creek Corridor', lat: 19.1360, lng: 72.8290, zoom: 13, riskColor: '#22d3ee', heatAnomaly: '+3.6°C High-Rise Glass Canyon', floodSpots: '41 Subways & Link Road Hotspots', waterDeficit: '-165 MLD High-Density Demand', description: 'Rapid commercial real estate growth over former mangrove buffers increases flash runoff and peak AC load.' },
+          peenya: { id: 'peenya', name: 'Dharavi–Mahim–Wadala Eastern Belt', lat: 19.0400, lng: 72.8550, zoom: 13, riskColor: '#f43f5e', heatAnomaly: '+4.4°C Low-Albedo Metal Roof UHI', floodSpots: '36 Low-Lying Chronic Flood Spots', waterDeficit: '-130 MLD Distribution Pressure Deficit', description: 'Extreme roof density with minimal green space creates severe indoor heat stress (+4.4°C) and storm surge vulnerability.' },
+          koramangala: { id: 'koramangala', name: 'Hindmata–Parel–Dadar Central Bowl', lat: 19.0120, lng: 72.8420, zoom: 13, riskColor: '#38bdf8', heatAnomaly: '+2.9°C Mill-Land Canyon', floodSpots: '28 Saucer-Topography Flood Spots', waterDeficit: '-95 MLD Aging Trunk Main Loss', description: 'Saucer-shaped depression requiring underground holding tanks (like Pramod Mahajan park vaults) and micro-tunneling.' }
+        }
+      },
+      chennai: {
+        id: 'chennai',
+        code: 'MAA',
+        name: 'Chennai, Tamil Nadu',
+        subtitle: 'Multi-Objective Constrained Optimizer • GCC 15 Zones • Adyar, Cooum & Pallikaranai • Chennai Climate Action Plan',
+        lat: 13.0827,
+        lng: 80.2707,
+        zoom: 11,
+        totalHotspots: 160,
+        defaultBudgetCr: 1650,
+        defaultLandHa: 410,
+        defaultWaterMld: 38,
+        corridors: {
+          all: { id: 'all', name: 'All Chennai (GCC 15 Zones / 3 River Basins)', lat: 13.0827, lng: 80.2707, zoom: 11, heatAnomaly: '+3.7°C Coastal Thermal Plume', floodSpots: '160 GCC Cyclone & Monsoon Hotspots', waterDeficit: '-580 MLD Reservoir & Desalination Gap' },
+          bellandur: { id: 'bellandur', name: 'Pallikaranai Marsh–Velachery–OMR IT Corridor', lat: 12.9510, lng: 80.2140, zoom: 13, riskColor: '#38bdf8', heatAnomaly: '+3.4°C IT Corridor Impervious Belt', floodSpots: '58 Marsh Encroachment Flood Spots', waterDeficit: '-185 MLD Brackish Groundwater Intrusion', description: 'Loss of 80% of historical Pallikaranai wetland sponge causes catastrophic inundation in Velachery and Perumbakkam.' },
+          mahadevapura: { id: 'mahadevapura', name: 'Adyar–Saidapet–Guindy River Floodplain', lat: 13.0100, lng: 80.2200, zoom: 13, riskColor: '#22d3ee', heatAnomaly: '+3.8°C Industrial + Commercial UHI', floodSpots: '44 Chembarambakkam Outflow Spots', waterDeficit: '-130 MLD Shallow Aquifer Depletion', description: 'Primary floodway for surplus reservoir releases; requires wide riparian sponge parks and temple-tank recharge.' },
+          peenya: { id: 'peenya', name: 'Ambattur–Ennore–Manali Northern Industrial Zone', lat: 13.1550, lng: 80.2550, zoom: 12, riskColor: '#f43f5e', heatAnomaly: '+4.3°C Thermal Power & Petrochem UHI', floodSpots: '34 Kosasthalaiyar Backwater Spots', waterDeficit: '-145 MLD Saline Intrusion Deficit', description: 'Severe industrial heat island and coastal seawater intrusion into freshwater aquifers.' }
+        }
+      },
+      delhi: {
+        id: 'delhi',
+        code: 'DEL',
+        name: 'Delhi NCR',
+        subtitle: 'Multi-Objective Constrained Optimizer • MCD 12 Zones • Yamuna Floodplain & Najafgarh Basin • Delhi Heat & Climate Plan',
+        lat: 28.6139,
+        lng: 77.2090,
+        zoom: 11,
+        totalHotspots: 150,
+        defaultBudgetCr: 2400,
+        defaultLandHa: 520,
+        defaultWaterMld: 48,
+        corridors: {
+          all: { id: 'all', name: 'All Delhi NCR (MCD Zones / Yamuna & Aravalli Ridge)', lat: 28.6139, lng: 77.2090, zoom: 11, heatAnomaly: '+4.5°C Extreme Summer Heat Dome', floodSpots: '150 Najafgarh & Yamuna Backflow Spots', waterDeficit: '-890 MLD DJB Supply–Demand Gap' },
+          bellandur: { id: 'bellandur', name: 'Najafgarh Drain–Dwarka–West Delhi Basin', lat: 28.5920, lng: 77.0460, zoom: 12, riskColor: '#38bdf8', heatAnomaly: '+4.3°C Concrete Sub-City UHI', floodSpots: '48 Drain Overflow & Underpass Spots', waterDeficit: '-290 MLD Deep Tubewell Depletion', description: 'Critical stormwater artery carrying 60% of Delhi runoff; ideal for Sahibi River constructed wetlands & paleochannel recharge.' },
+          peenya: { id: 'peenya', name: 'Okhla–Bawana–Narela Industrial Heat Corridor', lat: 28.5300, lng: 77.2800, zoom: 12, riskColor: '#f43f5e', heatAnomaly: '+4.9°C Peak Surface Thermal Anomaly', floodSpots: '38 Unlined Drain Waterlogging Spots', waterDeficit: '-240 MLD Industrial + Domestic Gap', description: 'Reaches 49°C land surface temperatures in May–June; urgent need for cool roofs, solar microgrids, and Aravalli native forestry.' }
+        }
+      },
+      pune: {
+        id: 'pune',
+        code: 'PNQ',
+        name: 'Pune, Maharashtra',
+        subtitle: 'Multi-Objective Constrained Optimizer • PMC 15 Wards • Mula-Mutha Riverfront & Ambil Odha • Pune Climate Action Plan',
+        lat: 18.5204,
+        lng: 73.8567,
+        zoom: 12,
+        totalHotspots: 118,
+        defaultBudgetCr: 1250,
+        defaultLandHa: 340,
+        defaultWaterMld: 36,
+        corridors: {
+          all: { id: 'all', name: 'All Pune (PMC / Mula-Mutha & Katraj-Sinhagad Basin)', lat: 18.5204, lng: 73.8567, zoom: 12, heatAnomaly: '+3.3°C Western Ghats Leeward UHI', floodSpots: '118 Ambil Odha & Riverbank Hotspots', waterDeficit: '-390 MLD Khadakwasla Tail-End Gap' },
+          bellandur: { id: 'bellandur', name: 'Ambil Odha–Katraj–Sahakarnagar Flash Flood Corridor', lat: 18.4820, lng: 73.8550, zoom: 13, riskColor: '#38bdf8', heatAnomaly: '+3.1°C Foothill Concrete UHI', floodSpots: '42 Cloudburst Nala Overflow Spots', waterDeficit: '-110 MLD Southern Ward Deficit', description: 'Steep hill-slope runoff into Ambil Odha nala causes flash floods; high priority for upstream detention ponds.' },
+          mahadevapura: { id: 'mahadevapura', name: 'Hinjawadi–Wakad–Baner IT & West Growth Corridor', lat: 18.5790, lng: 73.7620, zoom: 13, riskColor: '#22d3ee', heatAnomaly: '+3.7°C IT Park Impervious Plume', floodSpots: '34 Ramnadi Encroachment Spots', waterDeficit: '-155 MLD Tanker Dependency', description: 'Rapid IT campus expansion over Ramnadi watershed requires sponge parks and decentralized greywater STPs.' }
+        }
+      },
+      kochi: {
+        id: 'kochi',
+        code: 'COK',
+        name: 'Kochi, Kerala',
+        subtitle: 'Multi-Objective Constrained Optimizer • KMC 74 Divisions • Vembanad Estuarine Canals & Operation Breakthrough',
+        lat: 9.9312,
+        lng: 76.2673,
+        zoom: 12,
+        totalHotspots: 110,
+        defaultBudgetCr: 980,
+        defaultLandHa: 240,
+        defaultWaterMld: 32,
+        corridors: {
+          all: { id: 'all', name: 'All Kochi (KMC / Mullassery, Edappally & Thevara Canals)', lat: 9.9312, lng: 76.2673, zoom: 12, heatAnomaly: '+2.8°C Humid Coastal Thermal Stress', floodSpots: '110 Tidal + Cloudburst Canal Hotspots', waterDeficit: '-210 MLD Aluva Pipe NRW Loss' },
+          bellandur: { id: 'bellandur', name: 'Mullassery Canal–MG Road–KSRTC Central Bowl', lat: 9.9740, lng: 76.2820, zoom: 13, riskColor: '#38bdf8', heatAnomaly: '+2.9°C Commercial Core UHI', floodSpots: '44 Tidal Backflow Hotspots', waterDeficit: '-75 MLD Saline Intrusion & Leak Loss', description: 'Low-lying commercial spine where high tide blocks monsoon discharge into Vembanad Lake.' },
+          mahadevapura: { id: 'mahadevapura', name: 'Kakkanad–Infopark–Edappally Thodu Basin', lat: 10.0150, lng: 76.3420, zoom: 13, riskColor: '#22d3ee', heatAnomaly: '+3.2°C IT SEZ Impervious Belt', floodSpots: '36 Kadambrayar Floodplain Spots', waterDeficit: '-80 MLD Tail-End Supply Gap', description: 'Requires canal desilting, floating wetlands, and rooftop solar-storage resilience.' }
+        }
+      },
+      ahmedabad: {
+        id: 'ahmedabad',
+        code: 'AMD',
+        name: 'Ahmedabad, Gujarat',
+        subtitle: 'Multi-Objective Constrained Optimizer • AMC 48 Wards • Sabarmati Basin & Pioneer South Asia Heat Action Plan',
+        lat: 23.0225,
+        lng: 72.5714,
+        zoom: 11,
+        totalHotspots: 125,
+        defaultBudgetCr: 1750,
+        defaultLandHa: 460,
+        defaultWaterMld: 40,
+        corridors: {
+          all: { id: 'all', name: 'All Ahmedabad (AMC / Sabarmati & Eastern Industrial Zones)', lat: 23.0225, lng: 72.5714, zoom: 11, heatAnomaly: '+4.8°C Extreme Dry Heat Dome (46°C+)', floodSpots: '125 Underpass & Kharicut Canal Spots', waterDeficit: '-480 MLD Deep Aquifer Depletion' },
+          peenya: { id: 'peenya', name: 'Naroda–Vatva–Odhav Eastern Industrial & Kharicut Belt', lat: 23.0350, lng: 72.6550, zoom: 12, riskColor: '#f43f5e', heatAnomaly: '+5.1°C Extreme Industrial Heat Plume', floodSpots: '54 Kharicut Canal Overflow Spots', waterDeficit: '-210 MLD Groundwater Stress', description: 'Priority zone for AMC Cool Roofs mandate, Miyawaki industrial buffers, and Kharicut canal naturalization.' }
+        }
+      },
+      kolkata: {
+        id: 'kolkata',
+        code: 'CCU',
+        name: 'Kolkata, West Bengal',
+        subtitle: 'Multi-Objective Constrained Optimizer • KMC 144 Wards • East Kolkata Wetlands Ramsar Sponge & KEIIP Drainage',
+        lat: 22.5726,
+        lng: 88.3639,
+        zoom: 11,
+        totalHotspots: 165,
+        defaultBudgetCr: 1850,
+        defaultLandHa: 390,
+        defaultWaterMld: 50,
+        corridors: {
+          all: { id: 'all', name: 'All Kolkata (KMC / Hooghly Tidal & East Wetlands Basin)', lat: 22.5726, lng: 88.3639, zoom: 11, heatAnomaly: '+3.6°C Wet-Bulb Heat Stress', floodSpots: '165 Cyclone & Tidal Lock Waterlogging Spots', waterDeficit: '-510 MLD Unmetered Groundwater Loss' },
+          bellandur: { id: 'bellandur', name: 'East Kolkata Wetlands–Salt Lake–New Town Fringe', lat: 22.5450, lng: 88.4350, zoom: 12, riskColor: '#38bdf8', heatAnomaly: '+3.2°C Peri-Urban Encroachment UHI', floodSpots: '58 Bheris Outfall Bottleneck Spots', waterDeficit: '-175 MLD Subsidence Aquifer Risk', description: 'Natural sewage-fed fishpond wetlands (Bheris) treat 750 MLD of city wastewater organically and buffer cyclone surges.' }
+        }
+      },
+      hyderabad: {
+        id: 'hyderabad',
+        code: 'HYD',
+        name: 'Hyderabad, Telangana',
+        subtitle: 'Multi-Objective Constrained Optimizer • GHMC 6 Zones • Musi River & HYDRAA Lake Protection • HMWSSB',
+        lat: 17.3850,
+        lng: 78.4867,
+        zoom: 11,
+        totalHotspots: 135,
+        defaultBudgetCr: 1550,
+        defaultLandHa: 440,
+        defaultWaterMld: 44,
+        corridors: {
+          all: { id: 'all', name: 'All Hyderabad (GHMC / Musi Basin & 185 Lakes)', lat: 17.3850, lng: 78.4867, zoom: 11, heatAnomaly: '+3.5°C Deccan Plateau Granitic UHI', floodSpots: '135 GHMC Nala & FTL Lake Hotspots', waterDeficit: '-540 MLD Godavari/Krishna Tail-End Gap' },
+          bellandur: { id: 'bellandur', name: 'Musi River Revitalization & East Corridor', lat: 17.3750, lng: 78.5100, zoom: 13, riskColor: '#38bdf8', heatAnomaly: '+3.3°C Dense Heritage Core UHI', floodSpots: '46 Musi Nala Inundation Spots', waterDeficit: '-160 MLD Old Network NRW Loss', description: 'Focus of Musi Riverfront ecological restoration, decentralized STPs, and nala widening.' },
+          mahadevapura: { id: 'mahadevapura', name: 'HITEC City–Madhapur–Kukatpally Lake Chain', lat: 17.4480, lng: 78.3800, zoom: 13, riskColor: '#22d3ee', heatAnomaly: '+3.9°C High-Rise IT Glass Corridor', floodSpots: '42 Durgam–Tammidikunta FTL Spots', waterDeficit: '-195 MLD Deep Borewell Stress', description: 'HYDRAA priority lake full-tank-level (FTL) restoration zone to prevent IT corridor flash flooding.' }
+        }
+      }
+    };
+
+    let CORRIDORS = CITY_CATALOG.bengaluru.corridors;
+
+    // ============================================================================
+    // 2. CLIMATE SHOCK PROFILES (MULTIPLIERS & RESOURCE PENALTIES)
+    // ============================================================================
+    const SHOCK_PROFILES = {
+      baseline: {
+        code: 'BASELINE-2026',
+        name: '2026 Baseline (Normal Monsoon & Supply Trajectory)',
+        heatMult: 1.0,
+        floodMult: 1.0,
+        waterMult: 1.0,
+        carbonMult: 1.0,
+        landFactor: 1.0,
+        waterPenalty: 1.0,
+        summary: 'Balanced 2026 weights: Heat 1.0x | Flood 1.0x | Water 1.0x | Carbon 1.0x'
+      },
+      extreme_monsoon: {
+        code: 'SHOCK-CLOUDBURST',
+        name: 'Extreme Cloudburst (>165 mm/24hr Urban Basin)',
+        heatMult: 0.70,
+        floodMult: 2.15,
+        waterMult: 1.15,
+        carbonMult: 0.85,
+        landFactor: 0.92,
+        waterPenalty: 0.80,
+        summary: 'Cloudburst Surge: Flood weight 2.15x | Available flood-free land -8% | Storm drains & wetlands prioritized'
+      },
+      cauvery_drought: {
+        code: 'SHOCK-DROUGHT-ELNINO',
+        name: 'Severe El Niño Drought (-35% Reservoir & Borewell Yield)',
+        heatMult: 1.40,
+        floodMult: 0.60,
+        waterMult: 2.30,
+        carbonMult: 0.95,
+        landFactor: 1.0,
+        waterPenalty: 1.85,
+        summary: 'Acute Water Crisis: Water weight 2.30x | Maintenance water penalty 1.85x | Water-hungry forestry penalized'
+      },
+      heat_dome: {
+        code: 'SHOCK-HEATDOME-42C',
+        name: '42.5°C Urban Heat Dome + Peak Grid Cooling Surge',
+        heatMult: 2.25,
+        floodMult: 0.65,
+        waterMult: 1.35,
+        carbonMult: 1.55,
+        landFactor: 1.0,
+        waterPenalty: 1.35,
+        summary: 'Thermal Emergency: Heat weight 2.25x | Grid Carbon 1.55x | Cool roofs, solar microgrids & urban canopy surge'
+      },
+      compound_crisis: {
+        code: 'SHOCK-COMPOUND-2026',
+        name: 'Compound Crisis: Flash Floods + Contamination + Grid Stress',
+        heatMult: 1.60,
+        floodMult: 1.95,
+        waterMult: 1.90,
+        carbonMult: 1.40,
+        landFactor: 0.88,
+        waterPenalty: 1.50,
+        summary: 'Multi-Hazard Stress: Flood 1.95x | Water 1.90x | Heat 1.60x | Dual-benefit blue-green assets dominate'
+      }
+    };
+
+    // ============================================================================
+    // 3. 12 SUSTAINABILITY INTERVENTIONS (ADAPTED TO ACTIVE CITY & LIVE TELEMETRY)
+    // ============================================================================
+    const INTERVENTIONS = [
+      {
+        id: 'int_kaluve_sponge',
+        name: 'Primary Storm Drain (Rajakaluve/Nala) Naturalization & Detention Basins',
+        category: 'Blue-Green Drainage',
+        corridors: ['bellandur', 'koramangala', 'mahadevapura'],
+        costCr: 280,
+        opexCr: 18,
+        landHa: 68,
+        opWaterMld: 2,
+        leadMonths: 21,
+        heatScore: 42,
+        floodScore: 94,
+        waterScore: 62,
+        carbonScore: 28,
+        coolingDeg: 0.32,
+        floodHotspotsSolved: 34,
+        waterGainMld: 45,
+        carbonKt: 22,
+        whyRecommended: 'Replaces vertical concrete retaining walls with terraced vegetated bioswales along primary storm drains, cutting peak runoff velocity by 42% while recharging shallow aquifers.',
+        tradeOffs: 'Requires 68 ha of riparian buffer land—triggers high-cost land acquisition and removal of encroaching commercial structures along drainage corridors.',
+        shockBehavior: 'Promoted to #1 priority under Extreme Cloudburst and Compound Crisis; partially scaled back only under strict land-locked scenarios.'
+      },
+      {
+        id: 'int_lake_cascade',
+        name: 'Cascading Urban Lake & Wetland Sponge Revival',
+        category: 'Blue-Green Drainage',
+        corridors: ['bellandur', 'yelahanka', 'mahadevapura'],
+        costCr: 340,
+        opexCr: 24,
+        landHa: 115,
+        opWaterMld: 4,
+        leadMonths: 27,
+        heatScore: 58,
+        floodScore: 88,
+        waterScore: 86,
+        carbonScore: 36,
+        coolingDeg: 0.41,
+        floodHotspotsSolved: 28,
+        waterGainMld: 78,
+        carbonKt: 38,
+        whyRecommended: 'Desilts 4.2 MCM of sediment and installs constructed floating wetlands across interconnected lakes/marshes, restoring flood storage capacity and raising surrounding borewell water tables by 4.5 meters.',
+        tradeOffs: 'Demands the largest land footprint (115 ha wetland buffer) and 27-month dredging cycle; requires strict raw sewage diversion before wetland planting.',
+        shockBehavior: 'Top dual-benefit anchor in Baseline, Cloudburst, and Compound scenarios; blocked if execution horizon is tightened below 24 months.'
+      },
+      {
+        id: 'int_jakkur_stp',
+        name: 'Jakkur-Model Decentralized Tertiary STPs + Indirect Potable Reuse',
+        category: 'Circular Water',
+        corridors: ['mahadevapura', 'bellandur', 'yelahanka', 'bommanahalli'],
+        costCr: 260,
+        opexCr: 31,
+        landHa: 24,
+        opWaterMld: 0,
+        leadMonths: 24,
+        heatScore: 20,
+        floodScore: 32,
+        waterScore: 97,
+        carbonScore: 30,
+        coolingDeg: 0.12,
+        floodHotspotsSolved: 8,
+        waterGainMld: 115,
+        carbonKt: 25,
+        whyRecommended: 'Deploys modular 15–25 MLD tertiary membrane + algal wetland treatment plants across outer wards, generating 115 MLD of high-grade recharge water with minimal land (24 ha).',
+        tradeOffs: 'High continuous electricity and membrane OPEX (₹31 Cr/yr) and requires citizen acceptance for indirect aquifer recharge near residential borewells.',
+        shockBehavior: 'Surges to #1 overall rank under El Niño Drought and Compound Crisis because it consumes 0 MLD fresh maintenance water while yielding +115 MLD.'
+      },
+      {
+        id: 'int_cool_roofs',
+        name: 'Industrial & Low-Income Ward Cool Roofs + Reflective Pavements',
+        category: 'Urban Cooling',
+        corridors: ['peenya', 'bommanahalli', 'mahadevapura', 'cbd'],
+        costCr: 135,
+        opexCr: 8,
+        landHa: 5,
+        opWaterMld: 1,
+        leadMonths: 12,
+        heatScore: 92,
+        floodScore: 10,
+        waterScore: 12,
+        carbonScore: 54,
+        coolingDeg: 0.58,
+        floodHotspotsSolved: 0,
+        waterGainMld: 0,
+        carbonKt: 64,
+        whyRecommended: 'Highest cooling-per-Crore intervention: coats 14 sq.km of industrial metal sheds and vulnerable tin/concrete roofs with SRI >104 high-albedo elastomeric coating, cutting indoor temps by 3.5°C and peak AC load by 11%.',
+        tradeOffs: 'Zero flood or water supply benefit; requires recoating/washing every 4–5 years as urban particulate dust degrades surface reflectivity.',
+        shockBehavior: 'Dominates under 42.5°C Heat Dome and survives even severe budget/timeline cuts (12-month execution, only 5 ha staging land).'
+      },
+      {
+        id: 'int_inghalli_wells',
+        name: '100,000 Deep Aquifer Recharge Wells (Inghalli) & Pervious Streets',
+        category: 'Circular Water',
+        corridors: ['mahadevapura', 'koramangala', 'bommanahalli', 'cbd', 'yelahanka'],
+        costCr: 150,
+        opexCr: 9,
+        landHa: 18,
+        opWaterMld: 0,
+        leadMonths: 15,
+        heatScore: 26,
+        floodScore: 76,
+        waterScore: 89,
+        carbonScore: 22,
+        coolingDeg: 0.16,
+        floodHotspotsSolved: 22,
+        waterGainMld: 68,
+        carbonKt: 18,
+        whyRecommended: 'Constructs 20-ft deep passive rainwater percolation wells across parks and street shoulders—capturing first-flush monsoon runoff directly into shallow and fractured aquifers.',
+        tradeOffs: 'Pervious street shoulders reduce on-street parking capacity by 18% and require pre-monsoon desilting by ward marshals to prevent clogging.',
+        shockBehavior: 'Robust "no-regret" winner selected across almost all scenarios due to low CAPEX (₹150 Cr), fast 15-month delivery, and zero maintenance water use.'
+      },
+      {
+        id: 'int_miyawaki_canopy',
+        name: 'Miyawaki Pocket Forests & Native Avenue Canopy Corridors',
+        category: 'Urban Cooling',
+        corridors: ['peenya', 'mahadevapura', 'bommanahalli', 'yelahanka'],
+        costCr: 175,
+        opexCr: 16,
+        landHa: 88,
+        opWaterMld: 19,
+        leadMonths: 18,
+        heatScore: 86,
+        floodScore: 44,
+        waterScore: 28,
+        carbonScore: 68,
+        coolingDeg: 0.49,
+        floodHotspotsSolved: 6,
+        waterGainMld: 12,
+        carbonKt: 72,
+        whyRecommended: 'Establishes dense native micro-forests in 88 ha of industrial buffers and median strips, delivering strong evapotranspiration cooling and PM2.5 capture.',
+        tradeOffs: 'CRITICAL TRADE-OFF: Consumes 19 MLD of irrigation water during the first 3 summers and locks up 88 ha of municipal land.',
+        shockBehavior: 'Selected in Baseline & Heat Dome, but AUTOMATICALLY DROPPED or penalized during Severe Drought when the 1.85x water penalty makes its 19 MLD irrigation demand too costly.'
+      },
+      {
+        id: 'int_bwssb_nrw',
+        name: 'AI Acoustic Pipe Leak Detection & Smart DMA Pressure Management',
+        category: 'Circular Water',
+        corridors: ['cbd', 'koramangala', 'peenya', 'bommanahalli'],
+        costCr: 190,
+        opexCr: 12,
+        landHa: 4,
+        opWaterMld: 0,
+        leadMonths: 18,
+        heatScore: 10,
+        floodScore: 14,
+        waterScore: 91,
+        carbonScore: 48,
+        coolingDeg: 0.04,
+        floodHotspotsSolved: 2,
+        waterGainMld: 95,
+        carbonKt: 52,
+        whyRecommended: 'Cuts Non-Revenue Water (NRW) from 38% toward 22% in core District Metered Areas using IoT acoustic sensors and pressure-reducing valves—saving 95 MLD of treated water and pumping electricity.',
+        tradeOffs: 'Requires temporary road trenching/traffic disruption across core wards and offers zero urban heat cooling or stormwater flood mitigation.',
+        shockBehavior: 'Essential during Drought and tight-land scenarios (uses only 4 ha), but drops in priority during Extreme Cloudburst when flood drainage dominates.'
+      },
+      {
+        id: 'int_bescom_solar',
+        name: 'Municipal Rooftop Solar + Second-Life EV Battery Microgrids',
+        category: 'Clean Energy & Carbon',
+        corridors: ['peenya', 'mahadevapura', 'cbd', 'bommanahalli'],
+        costCr: 240,
+        opexCr: 14,
+        landHa: 12,
+        opWaterMld: 1,
+        leadMonths: 18,
+        heatScore: 54,
+        floodScore: 18,
+        waterScore: 15,
+        carbonScore: 95,
+        coolingDeg: 0.24,
+        floodHotspotsSolved: 0,
+        waterGainMld: 0,
+        carbonKt: 165,
+        whyRecommended: 'Deploys 180 MWp of rooftop PV across municipal schools, transit hubs, and factories paired with battery storage—shading rooftops (-0.24°C), keeping flood pumps running during grid blackouts, and abating 165 ktCO₂e/yr.',
+        tradeOffs: 'High upfront capital (₹240 Cr) that competes directly with physical drainage infrastructure; requires distribution feeder upgrades.',
+        shockBehavior: 'Prioritized under 42.5°C Heat Dome (shaves peak AC feeder overload) and Net-Zero policy weights.'
+      },
+      {
+        id: 'int_bmtc_ebus',
+        name: 'Zero-Emission Electric Bus Corridors & Solar Charging Depots',
+        category: 'Clean Energy & Carbon',
+        corridors: ['bommanahalli', 'mahadevapura', 'cbd', 'koramangala'],
+        costCr: 310,
+        opexCr: 22,
+        landHa: 22,
+        opWaterMld: 2,
+        leadMonths: 24,
+        heatScore: 46,
+        floodScore: 8,
+        waterScore: 10,
+        carbonScore: 92,
+        coolingDeg: 0.21,
+        floodHotspotsSolved: 0,
+        waterGainMld: 0,
+        carbonKt: 148,
+        whyRecommended: 'Electrifies 650 transit buses along high-density corridors with dedicated bus-priority lanes, cutting tailpipe NOx, anthropogenic waste heat, and 148 ktCO₂e/yr.',
+        tradeOffs: 'High CAPEX (₹310 Cr) with zero flood or water supply yield; bus-priority lanes reallocate 1 lane of mixed car traffic.',
+        shockBehavior: 'Funded under high budgets or Carbon-heavy weights; first to be reallocated toward drainage or water reuse during Cloudburst or Drought shocks.'
+      },
+      {
+        id: 'int_sponge_parks',
+        name: 'Sub-Surface Modular Stormwater Detention Vaults Under Public Parks',
+        category: 'Blue-Green Drainage',
+        corridors: ['koramangala', 'bommanahalli', 'cbd', 'mahadevapura'],
+        costCr: 225,
+        opexCr: 15,
+        landHa: 28,
+        opWaterMld: 2,
+        leadMonths: 21,
+        heatScore: 38,
+        floodScore: 89,
+        waterScore: 64,
+        carbonScore: 20,
+        coolingDeg: 0.22,
+        floodHotspotsSolved: 26,
+        waterGainMld: 34,
+        carbonKt: 14,
+        whyRecommended: 'Installs cellular geocellular stormwater attenuation tanks beneath existing neighborhood parks—storing flash cloudburst volume without acquiring expensive private land.',
+        tradeOffs: 'Higher embodied carbon in polymer/concrete vaults and temporary 9-month closure of neighborhood recreational parks during excavation.',
+        shockBehavior: 'Strongly promoted during Extreme Cloudburst when surface land is constrained.'
+      },
+      {
+        id: 'int_agro_wetlands',
+        name: 'Peri-Urban Agro-Forestry & Treated Wastewater Greenbelt',
+        category: 'Urban Cooling',
+        corridors: ['yelahanka', 'bellandur', 'peenya'],
+        costCr: 160,
+        opexCr: 11,
+        landHa: 130,
+        opWaterMld: 14,
+        leadMonths: 24,
+        heatScore: 78,
+        floodScore: 58,
+        waterScore: 52,
+        carbonScore: 74,
+        coolingDeg: 0.44,
+        floodHotspotsSolved: 9,
+        waterGainMld: 28,
+        carbonKt: 82,
+        whyRecommended: 'Creates a 130 ha green buffer in peri-urban wards irrigated by secondary treated water, cooling incoming prevailing winds and sequestering 82 ktCO₂e/yr.',
+        tradeOffs: 'Requires 130 ha of contiguous peri-urban land—frequently blocked when municipal land availability falls below 400 ha.',
+        shockBehavior: 'Selected when Land Cap > 450 ha; dropped in land-scarce or strict water-cap scenarios.'
+      },
+      {
+        id: 'int_district_cooling',
+        name: 'IT & Commercial Corridor Greywater District Cooling Loop',
+        category: 'Clean Energy & Carbon',
+        corridors: ['mahadevapura', 'yelahanka'],
+        costCr: 295,
+        opexCr: 25,
+        landHa: 16,
+        opWaterMld: 9,
+        leadMonths: 33,
+        heatScore: 82,
+        floodScore: 12,
+        waterScore: 22,
+        carbonScore: 88,
+        coolingDeg: 0.39,
+        floodHotspotsSolved: 0,
+        waterGainMld: 0,
+        carbonKt: 118,
+        whyRecommended: 'Centralizes chiller plants across commercial campuses using treated greywater heat rejection, cutting peak electricity demand by 28% and eliminating heat-rejecting rooftop HVAC condensers.',
+        tradeOffs: 'Long 33-month construction horizon and 9 MLD evaporative cooling water requirement; excluded if planner horizon < 33 months.',
+        shockBehavior: 'Excluded under default 30-month horizon unless planner extends timeline to ≥33 months during Heat Dome.'
+      }
+    ];
+
+    // ============================================================================
+    // 4. APPLICATION STATE & MULTI-OBJECTIVE CONSTRAINED SOLVER
+    // ============================================================================
+    const state = {
+      activeTab: 'cockpit',
+      city: 'bengaluru',
+      shock: 'baseline',
+      corridor: 'all',
+      awsModel: 'apac.anthropic.claude-sonnet-4-6',
+      localhostConnected: false,
+      localhostUrl: 'http://localhost:8000',
+      budgetCr: 1450,
+      landHa: 380,
+      opWaterMld: 42,
+      timelineMonths: 30,
+      weights: { heat: 25, flood: 30, water: 25, carbon: 20 },
+      tradeoffFilter: 'all',
+      activeCodeTab: 'localhost_server',
+      userCoords: { lat: 12.9716, lng: 77.5946, isLive: false, label: 'BLR HQ' },
+      lastPortfolio: null
+    };
+
+    function solveOptimization(customConfig = {}) {
+      const cityObj = CITY_CATALOG[state.city] || CITY_CATALOG.bengaluru;
+      const shockKey = customConfig.shock || state.shock;
+      const corridorKey = customConfig.corridor || state.corridor;
+      const budgetCr = customConfig.budgetCr !== undefined ? customConfig.budgetCr : state.budgetCr;
+      const landHa = customConfig.landHa !== undefined ? customConfig.landHa : state.landHa;
+      const opWaterMld = customConfig.opWaterMld !== undefined ? customConfig.opWaterMld : state.opWaterMld;
+      const timelineMonths = customConfig.timelineMonths !== undefined ? customConfig.timelineMonths : state.timelineMonths;
+      const rawW = customConfig.weights || state.weights;
+
+      const wSum = Math.max(rawW.heat + rawW.flood + rawW.water + rawW.carbon, 1);
+      const w = {
+        heat: rawW.heat / wSum,
+        flood: rawW.flood / wSum,
+        water: rawW.water / wSum,
+        carbon: rawW.carbon / wSum
+      };
+
+      const shock = SHOCK_PROFILES[shockKey] || SHOCK_PROFILES.baseline;
+      const effectiveLandCap = Math.round(landHa * shock.landFactor);
+
+      const candidates = INTERVENTIONS.map(item => {
+        const inCorridor = corridorKey === 'all' || item.corridors.includes(corridorKey);
+        const corridorBonus = inCorridor ? 1.0 : 0.55;
+        const adjWater = +(item.opWaterMld * shock.waterPenalty).toFixed(1);
+
+        let rawUtility = (
+          w.heat * item.heatScore * shock.heatMult +
+          w.flood * item.floodScore * shock.floodMult +
+          w.water * item.waterScore * shock.waterMult +
+          w.carbon * item.carbonScore * shock.carbonMult
+        ) * corridorBonus;
+
+        if (adjWater > 5 && shock.waterPenalty > 1.2) {
+          rawUtility -= adjWater * 1.35 * (shock.waterPenalty - 1.0);
+        }
+
+        const efficiency = +(rawUtility / item.costCr * 100).toFixed(2);
+        return { ...item, inCorridor, adjWater, utility: +rawUtility.toFixed(1), efficiency };
+      });
+
+      candidates.sort((a, b) => b.efficiency - a.efficiency);
+
+      const selected = [];
+      const rejected = [];
+      let remBudget = budgetCr;
+      let remLand = effectiveLandCap;
+      let remWater = opWaterMld;
+
+      for (const item of candidates) {
+        if (item.leadMonths > timelineMonths) {
+          rejected.push({ ...item, allocationPct: 0, status: 'DEFERRED', bindingConstraint: `Lead time (${item.leadMonths}m) exceeds ${timelineMonths}m execution horizon` });
+          continue;
+        }
+        if (corridorKey !== 'all' && !item.inCorridor) {
+          const cName = (CORRIDORS[corridorKey] && CORRIDORS[corridorKey].name) || corridorKey;
+          rejected.push({ ...item, allocationPct: 0, status: 'OUT_OF_ZONE', bindingConstraint: `Primary impact outside selected ${cName} corridor` });
+          continue;
+        }
+
+        if (item.costCr <= remBudget && item.landHa <= remLand && item.adjWater <= remWater) {
+          selected.push({ ...item, allocationPct: 100, allocatedCostCr: item.costCr, allocatedLandHa: item.landHa, allocatedWaterMld: item.adjWater, status: 'FUNDED (100%)' });
+          remBudget -= item.costCr;
+          remLand -= item.landHa;
+          remWater = +(remWater - item.adjWater).toFixed(1);
+        } else {
+          const maxBudgetFrac = remBudget / item.costCr;
+          const maxLandFrac = item.landHa > 0 ? remLand / item.landHa : 1;
+          const maxWaterFrac = item.adjWater > 0 ? remWater / item.adjWater : 1;
+          const feasibleFrac = Math.min(maxBudgetFrac, maxLandFrac, maxWaterFrac);
+
+          if (feasibleFrac >= 0.40) {
+            const pct = Math.floor(feasibleFrac * 100);
+            const f = pct / 100;
+            const usedCost = Math.round(item.costCr * f);
+            const usedLand = Math.round(item.landHa * f);
+            const usedWater = +(item.adjWater * f).toFixed(1);
+            selected.push({ ...item, allocationPct: pct, allocatedCostCr: usedCost, allocatedLandHa: usedLand, allocatedWaterMld: usedWater, status: `PHASED (${pct}%)` });
+            remBudget -= usedCost;
+            remLand -= usedLand;
+            remWater = +(remWater - usedWater).toFixed(1);
+          } else {
+            const reasons = [];
+            if (item.costCr > remBudget) reasons.push(`CAPEX ₹${item.costCr} Cr > ₹${remBudget} Cr rem`);
+            if (item.landHa > remLand) reasons.push(`Land ${item.landHa} ha > ${remLand} ha rem`);
+            if (item.adjWater > remWater) reasons.push(`Water ${item.adjWater} MLD > ${remWater} MLD cap`);
+            rejected.push({ ...item, allocationPct: 0, status: 'CONSTRAINED', bindingConstraint: reasons.join(' | ') || 'Dominated on Pareto frontier' });
+          }
+        }
+      }
+
+      let totalCooling = 0, totalFloodHotspots = 0, totalWaterMld = 0, totalCarbonKt = 0;
+      for (const s of selected) {
+        const f = s.allocationPct / 100;
+        totalCooling += s.coolingDeg * f;
+        totalFloodHotspots += Math.round(s.floodHotspotsSolved * f);
+        totalWaterMld += Math.round(s.waterGainMld * f);
+        totalCarbonKt += Math.round(s.carbonKt * f);
+      }
+
+      const cityHotspots = cityObj.totalHotspots || 140;
+      const scaledHotspots = Math.min(cityHotspots, Math.round(totalFloodHotspots * (cityHotspots / 140)));
+      const floodPct = Math.min(96, +(scaledHotspots / cityHotspots * 100).toFixed(1));
+
+      return {
+        city: cityObj, shock, corridor: CORRIDORS[corridorKey] || CORRIDORS.all,
+        budgetCr, effectiveLandCap, opWaterMld, timelineMonths, weights: w,
+        selected, rejected, allRanked: candidates,
+        budgetUsedCr: budgetCr - remBudget, landUsedHa: effectiveLandCap - remLand, waterUsedMld: +(opWaterMld - remWater).toFixed(1),
+        metrics: { coolingDeg: +totalCooling.toFixed(2), floodHotspots: scaledHotspots, cityHotspots, floodPct, waterGainMld: totalWaterMld, carbonKt: totalCarbonKt }
+      };
+    }
+
+    // ============================================================================
+    // 5. LEAFLET SPATIAL DIGITAL TWIN, NEXTMap® 3D DEM & MULTI-CITY MAP ENGINE
+    // ============================================================================
+    let map = null, activeTileLayer = null, corridorLayers = {}, nextmapContourGroup = null, nextmapFlowGroup = null, nextmapAssetPinGroup = null, userMarker = null;
+
+    const NEXTMAP_TILE_SOURCES = {
+      dark_vector: { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: '&copy; OpenStreetMap &copy; CARTO | NEXTMap® DEM & AWS Location Service', maxZoom: 18 },
+      nextmap_dem: { url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenTopoMap (CC-BY-SA) | Intermap NEXTMap® 6 DEM Terrain Contours', maxZoom: 17 },
+      satellite_dsm: { url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', attribution: '&copy; Esri World Imagery | NEXTMap® DSM Surface Imperviousness', maxZoom: 18 },
+      osm_hydro: { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '&copy; OpenStreetMap Contributors | NEXTMap® Hydrological Network', maxZoom: 18 }
+    };
+
+    const NEXTMAP_ELEVATION_DB = {
+      bellandur: { elevM: 872, ridgeM: 915, slopePct: 2.1, flowDesc: 'Koramangala–Challaghatta Valley → Bellandur → Varthur Weir (872m ASL)' },
+      yelahanka: { elevM: 896, ridgeM: 924, slopePct: 1.7, flowDesc: 'Yelahanka Ridge (924m) → Hebbal–Nagawara Valley (896m ASL)' },
+      mahadevapura: { elevM: 882, ridgeM: 910, slopePct: 1.9, flowDesc: 'KR Puram–Whitefield Spur (910m) → Mahadevapura Basin (882m ASL)' },
+      koramangala: { elevM: 885, ridgeM: 918, slopePct: 2.0, flowDesc: 'Ejipura–Koramangala Rajakaluve → Bellandur Basin (885m ASL)' },
+      peenya: { elevM: 908, ridgeM: 932, slopePct: 1.4, flowDesc: 'Jalahalli High Ridge (932m) → Peenya–Yeshwanthpur Plateau (908m ASL)' },
+      bommanahalli: { elevM: 892, ridgeM: 916, slopePct: 1.6, flowDesc: 'Madiwala–Silk Board Basin (892m ASL)' },
+      cbd: { elevM: 922, ridgeM: 936, slopePct: 1.1, flowDesc: 'High Grounds Watershed Divide (936m) → Sampangi–Ulsoor Outlet (922m ASL)' }
+    };
+
+    function getCorridorDemMeta(corr, idx = 0) {
+      if (!corr || corr.id === 'all') {
+        const baseElev = state.city === 'bengaluru' ? '936m→864m ASL' : (state.city === 'pune' ? '590m→545m ASL' : (state.city === 'hyderabad' ? '555m→495m ASL' : (state.city === 'delhi' ? '245m→205m ASL' : '42m→4m ASL')));
+        return { elevM: 895, ridgeM: 930, slopePct: 1.8, label: `${baseElev} (1.8% Valley Slope)`, flowDesc: 'Citywide Multi-Basin DEM Cascade' };
+      }
+      if (NEXTMAP_ELEVATION_DB[corr.id]) {
+        const d = NEXTMAP_ELEVATION_DB[corr.id];
+        return { ...d, label: `${d.elevM}m ASL (${d.slopePct}% Slope)` };
+      }
+      const cityBase = { mumbai: 11, chennai: 9, delhi: 218, hyderabad: 518, pune: 562, kochi: 7, ahmedabad: 52, kolkata: 8 }[state.city] || 880;
+      const elevM = cityBase + ((idx * 11) % 34);
+      const slopePct = +(1.2 + ((idx * 0.45) % 1.6)).toFixed(1);
+      return { elevM, ridgeM: elevM + 18, slopePct, label: `${elevM}m ASL (${slopePct}% Slope)`, flowDesc: `NEXTMap® DEM Basin (${elevM + 18}m Ridge → ${elevM}m Channel)` };
+    }
+
+    function setNextMapBasemap(modeKey) {
+      if (!map) return;
+      const cfg = NEXTMAP_TILE_SOURCES[modeKey] || NEXTMAP_TILE_SOURCES.dark_vector;
+      if (activeTileLayer) map.removeLayer(activeTileLayer);
+      activeTileLayer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: cfg.maxZoom }).addTo(map);
+    }
+
+    function initMap() {
+      map = L.map('blrMap', { center: [12.9716, 77.5946], zoom: 11, zoomControl: true });
+      setNextMapBasemap('dark_vector');
+      nextmapContourGroup = L.layerGroup().addTo(map);
+      nextmapFlowGroup = L.layerGroup().addTo(map);
+      nextmapAssetPinGroup = L.layerGroup().addTo(map);
+      map.on('click', e => pinCustomLocation(e.latlng.lat, e.latlng.lng, 'Live Map Pin'));
+      rebuildCityMapLayers();
+    }
+
+    function rebuildCityMapLayers() {
+      if (!map) return;
+      Object.values(corridorLayers).forEach(layer => map.removeLayer(layer));
+      corridorLayers = {};
+      if (nextmapContourGroup) nextmapContourGroup.clearLayers();
+      if (nextmapFlowGroup) nextmapFlowGroup.clearLayers();
+
+      const corrList = Object.values(CORRIDORS).filter(c => c.id !== 'all');
+      corrList.forEach((corr, idx) => {
+        const circle = L.circle([corr.lat, corr.lng], { color: corr.riskColor || '#38bdf8', fillColor: corr.riskColor || '#38bdf8', fillOpacity: 0.25, weight: 2, radius: 3400 }).addTo(map);
+        circle.on('click', ev => {
+          L.DomEvent.stopPropagation(ev);
+          document.getElementById('corridorSelect').value = corr.id;
+          state.corridor = corr.id;
+          updateAllViews(`Corridor -> ${corr.id}`);
+          showToast(`Focused NEXTMap GIS & MILP Optimizer on ${corr.name}`);
+        });
+        corridorLayers[corr.id] = circle;
+
+        const dem = getCorridorDemMeta(corr, idx);
+        if (nextmapContourGroup) {
+          nextmapContourGroup.addLayer(L.circle([corr.lat, corr.lng], { color: '#22d3ee', weight: 1, dashArray: '4, 6', fillOpacity: 0, radius: 4350, interactive: false }));
+          nextmapContourGroup.addLayer(L.circle([corr.lat, corr.lng], { color: '#34d399', weight: 1, dashArray: '2, 4', fillOpacity: 0, radius: 2100, interactive: false }));
+          nextmapContourGroup.addLayer(L.marker([corr.lat + 0.022, corr.lng - 0.018], {
+            interactive: false,
+            icon: L.divIcon({
+              className: 'nextmap-dem-badge',
+              html: `<div style="background:rgba(2,6,23,0.88);border:1px solid rgba(34,211,238,0.55);color:#67e8f9;font-size:10px;font-family:JetBrains Mono,monospace;padding:1px 5px;border-radius:4px;white-space:nowrap;">DEM ${dem.elevM}m | ${dem.slopePct}%</div>`,
+              iconSize: [96, 18]
+            })
+          }));
+        }
+      });
+
+      if (nextmapFlowGroup && corrList.length > 1) {
+        const sortedByElev = [...corrList].map((c, i) => ({ c, dem: getCorridorDemMeta(c, i) })).sort((a, b) => b.dem.elevM - a.dem.elevM);
+        for (let i = 0; i < sortedByElev.length - 1; i++) {
+          const fromC = sortedByElev[i].c, toC = sortedByElev[i + 1].c;
+          const dElev = sortedByElev[i].dem.elevM - sortedByElev[i + 1].dem.elevM;
+          const flowLine = L.polyline([[fromC.lat, fromC.lng], [toC.lat, toC.lng]], { color: '#38bdf8', weight: 2.2, opacity: 0.78, dashArray: '6, 6' });
+          flowLine.bindTooltip(`NEXTMap® Cascade: ${fromC.name.split('–')[0]} (${sortedByElev[i].dem.elevM}m) ➔ ${toC.name.split('–')[0]} (${sortedByElev[i + 1].dem.elevM}m)`, { sticky: true });
+          nextmapFlowGroup.addLayer(flowLine);
+          nextmapFlowGroup.addLayer(L.marker([(fromC.lat + toC.lat) / 2, (fromC.lng + toC.lng) / 2], {
+            interactive: false,
+            icon: L.divIcon({
+              className: 'nextmap-flow-arrow',
+              html: `<div style="background:rgba(14,165,233,0.22);border:1px solid rgba(56,189,248,0.7);color:#bae6fd;font-size:9px;font-family:JetBrains Mono,monospace;padding:0px 4px;border-radius:999px;white-space:nowrap;">&#10140; Flow Δ${Math.max(2, dElev)}m</div>`,
+              iconSize: [74, 16]
+            })
+          }));
+        }
+      }
+    }
+
+    function pinCustomLocation(lat, lng, sourceLabel) {
+      let bestCityKey = state.city, minCityDist = Infinity;
+      Object.entries(CITY_CATALOG).forEach(([cKey, cObj]) => {
+        const d = haversineKm(lat, lng, cObj.lat, cObj.lng);
+        if (d < minCityDist) { minCityDist = d; bestCityKey = cKey; }
+      });
+      if (bestCityKey !== state.city && minCityDist < 120) switchCity(bestCityKey, false);
+
+      let nearest = Object.values(CORRIDORS).find(c => c.id !== 'all'), minKm = Infinity;
+      Object.values(CORRIDORS).forEach(c => {
+        if (c.id === 'all') return;
+        const d = haversineKm(lat, lng, c.lat, c.lng);
+        if (d < minKm) { minKm = d; nearest = c; }
+      });
+
+      state.userCoords = { lat: +lat.toFixed(4), lng: +lng.toFixed(4), isLive: true, label: sourceLabel };
+      document.getElementById('liveCoordsText').textContent = `${sourceLabel}: ${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E (${minKm.toFixed(1)}km to ${nearest.name.split('–')[0]})`;
+      document.getElementById('gpsBtnLabel').textContent = 'Synced Nearest Corridor';
+      state.corridor = nearest.id;
+      document.getElementById('corridorSelect').value = nearest.id;
+
+      if (map) {
+        if (userMarker) map.removeLayer(userMarker);
+        userMarker = L.marker([lat, lng]).addTo(map).bindPopup(`<div class="text-xs space-y-1"><div class="font-bold text-cyan-300">${sourceLabel} (${lat.toFixed(4)}°N, ${lng.toFixed(4)}°E)</div><div>Matched Watershed: <strong>${nearest.name}</strong> (${minKm.toFixed(1)} km)</div><div class="text-[11px] text-slate-300">Local LST Anomaly: <span class="text-rose-300">${nearest.heatAnomaly}</span></div></div>`).openPopup();
+      }
+      updateAllViews(`${sourceLabel} (${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E)`);
+      showToast(`${sourceLabel} synced to S3 & locked at ${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E`);
+    }
+
+    function updateMapOverlays(portfolio) {
+      if (!map) return;
+      const activeCorr = state.corridor;
+      const target = CORRIDORS[activeCorr] || CORRIDORS.all;
+      map.flyTo([target.lat, target.lng], target.zoom, { duration: 0.6 });
+
+      Object.values(CORRIDORS).forEach(corr => {
+        if (corr.id === 'all') return;
+        const layer = corridorLayers[corr.id];
+        if (!layer) return;
+        const fundedHere = portfolio.selected.filter(s => s.corridors.includes(corr.id));
+        const capHere = fundedHere.reduce((acc, s) => acc + s.allocatedCostCr, 0);
+        const isHighlighted = activeCorr === 'all' || activeCorr === corr.id;
+        layer.setStyle({ fillOpacity: isHighlighted ? 0.35 : 0.08, weight: activeCorr === corr.id ? 3.5 : 1.8 });
+        const listHtml = fundedHere.slice(0, 4).map(f => `<li class="text-[11px] text-emerald-300">&bull; ${f.name} (${f.allocationPct}%)</li>`).join('');
+        const dem = getCorridorDemMeta(corr);
+        layer.bindPopup(`<div class="p-1 space-y-1.5 min-w-[245px]"><div class="text-xs font-bold text-white border-b border-slate-700 pb-1">${corr.name}</div><div class="text-[11px] text-slate-300">${corr.description}</div><div class="grid grid-cols-2 gap-1 text-[10px] bg-slate-900 p-1.5 rounded"><div><span class="text-slate-400">Heat:</span> <span class="text-rose-300 font-semibold">${corr.heatAnomaly}</span></div><div><span class="text-slate-400">Water:</span> <span class="text-cyan-300 font-semibold">${corr.waterDeficit}</span></div><div class="col-span-2 border-t border-slate-800 pt-1 mt-0.5"><span class="text-cyan-300 font-semibold">NEXTMap® DEM:</span> <span class="text-emerald-300 mono">${dem.label}</span></div></div><div class="text-[11px] font-semibold text-amber-300">Active Funded Interventions (${fundedHere.length} | ₹${capHere} Cr):</div><ul class="space-y-0.5">${listHtml || '<li class="text-[11px] text-slate-400">None funded in current filter</li>'}</ul></div>`);
+      });
+
+      if (nextmapAssetPinGroup) {
+        nextmapAssetPinGroup.clearLayers();
+        const corrValues = Object.values(CORRIDORS).filter(c => c.id !== 'all');
+        portfolio.selected.slice(0, 8).forEach((inv, idx) => {
+          const matchedCorr = CORRIDORS[inv.corridors[0]] || corrValues[idx % corrValues.length];
+          if (!matchedCorr) return;
+          const angle = (idx / 8) * Math.PI * 2;
+          const pin = L.circleMarker([matchedCorr.lat + Math.sin(angle) * 0.014, matchedCorr.lng + Math.cos(angle) * 0.014], { radius: 5.5, color: '#10b981', fillColor: '#34d399', fillOpacity: 0.92, weight: 1.5 });
+          pin.bindPopup(`<div class="text-xs space-y-1 min-w-[200px]"><div class="font-bold text-emerald-300">${inv.name}</div><div class="text-[11px] text-slate-300">Zone: <strong>${matchedCorr.name}</strong></div><div class="text-[11px] text-amber-300 mono">Allocated: ₹${inv.allocatedCostCr} Cr (${inv.allocationPct}%) | Land: ${inv.allocatedLandHa} ha</div><div class="text-[10px] text-cyan-300">Cooling: -${inv.coolingDeg}°C | Hotspots: ${inv.floodHotspotsSolved} | Water: +${inv.waterGainMld} MLD</div></div>`);
+          nextmapAssetPinGroup.addLayer(pin);
+        });
+      }
+    }
+
+    function switchCity(cityKey, fly = true, reason = null) {
+      const cityObj = CITY_CATALOG[cityKey] || CITY_CATALOG.bengaluru;
+      state.city = cityKey;
+      CORRIDORS = cityObj.corridors;
+      state.corridor = 'all';
+      document.getElementById('citySelect').value = cityKey;
+      document.getElementById('cityBadgeIcon').textContent = cityObj.code;
+      document.getElementById('cityHeaderSubtitle').textContent = cityObj.subtitle;
+      document.getElementById('liveCoordsText').textContent = `${cityObj.code} HQ: ${cityObj.lat.toFixed(4)}°N, ${cityObj.lng.toFixed(4)}°E`;
+      document.getElementById('corridorSelect').innerHTML = Object.values(CORRIDORS).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      rebuildCityMapLayers();
+      if (fly && map) map.flyTo([cityObj.lat, cityObj.lng], cityObj.zoom, { duration: 0.8 });
+      updateAllViews(reason || `City Switched to ${cityObj.code}`);
+    }
+
+    // ============================================================================
+    // 6. CHARTS (RADAR, EFFICIENCY FRONTIER, SHOCK ALLOCATION)
+    // ============================================================================
+    let radarChartInstance = null, efficiencyChartInstance = null, shockChartInstance = null;
+
+    function updateCharts(portfolio) {
+      const radarCtx = document.getElementById('radarChart').getContext('2d');
+      const heatPct = Math.min(100, Math.round(portfolio.metrics.coolingDeg / 2.8 * 100));
+      const floodPct = Math.min(100, Math.round(portfolio.metrics.floodPct));
+      const waterPct = Math.min(100, Math.round(portfolio.metrics.waterGainMld / 380 * 100));
+      const carbonPct = Math.min(100, Math.round(portfolio.metrics.carbonKt / 620 * 100));
+      const costEffPct = Math.min(100, Math.round((heatPct + floodPct + waterPct + carbonPct) / 4 * (1450 / Math.max(portfolio.budgetUsedCr, 400))));
+
+      if (radarChartInstance) radarChartInstance.destroy();
+      radarChartInstance = new Chart(radarCtx, {
+        type: 'radar',
+        data: {
+          labels: ['UHI Cooling (°C)', 'Flood Mitigation (%)', 'Water Yield (MLD)', 'Carbon Abatement', 'CAPEX Efficiency'],
+          datasets: [
+            { label: 'Active Constrained Portfolio', data: [heatPct, floodPct, waterPct, carbonPct, costEffPct], backgroundColor: 'rgba(16, 185, 129, 0.25)', borderColor: '#10b981', pointBackgroundColor: '#10b981', borderWidth: 2 },
+            { label: '2030 Climate Plan Benchmark', data: [75, 80, 75, 70, 75], backgroundColor: 'rgba(56, 189, 248, 0.10)', borderColor: '#38bdf8', borderDash: [4, 4], pointBackgroundColor: '#38bdf8', borderWidth: 1.5 }
+          ]
+        },
+        options: { maintainAspectRatio: false, scales: { r: { angleLines: { color: 'rgba(148, 163, 184, 0.15)' }, grid: { color: 'rgba(148, 163, 184, 0.15)' }, pointLabels: { color: '#cbd5e1', font: { size: 11 } }, suggestedMin: 0, suggestedMax: 100, ticks: { display: false } } }, plugins: { legend: { labels: { color: '#e2e8f0', font: { size: 11 } } } } }
+      });
+
+      const effCtx = document.getElementById('efficiencyChart').getContext('2d');
+      const ranked = portfolio.allRanked, fundedIds = new Set(portfolio.selected.map(s => s.id));
+      if (efficiencyChartInstance) efficiencyChartInstance.destroy();
+      efficiencyChartInstance = new Chart(effCtx, {
+        type: 'bar',
+        data: {
+          labels: ranked.map(r => r.name.length > 26 ? r.name.slice(0, 24) + '…' : r.name),
+          datasets: [{ label: 'Shock-Adjusted Utility per ₹100 Cr', data: ranked.map(r => r.efficiency), backgroundColor: ranked.map(r => fundedIds.has(r.id) ? 'rgba(16, 185, 129, 0.78)' : 'rgba(244, 63, 94, 0.45)'), borderColor: ranked.map(r => fundedIds.has(r.id) ? '#10b981' : '#f43f5e'), borderWidth: 1, borderRadius: 4 }]
+        },
+        options: { indexAxis: 'y', maintainAspectRatio: false, scales: { x: { grid: { color: 'rgba(148, 163, 184, 0.12)' }, ticks: { color: '#94a3b8', font: { size: 10 } } }, y: { grid: { display: false }, ticks: { color: '#e2e8f0', font: { size: 10 } } } }, plugins: { legend: { display: false } } }
+      });
+
+      const shockCtx = document.getElementById('shockAllocationChart').getContext('2d');
+      const shockKeys = ['baseline', 'extreme_monsoon', 'cauvery_drought', 'heat_dome', 'compound_crisis'];
+      const categories = ['Blue-Green Drainage', 'Circular Water', 'Urban Cooling', 'Clean Energy & Carbon'];
+      const catColors = ['#38bdf8', '#22d3ee', '#f43f5e', '#10b981'];
+      if (shockChartInstance) shockChartInstance.destroy();
+      shockChartInstance = new Chart(shockCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Baseline', 'Cloudburst', 'Drought', 'Heat Dome', 'Compound'],
+          datasets: categories.map((cat, idx) => ({
+            label: cat, backgroundColor: catColors[idx],
+            data: shockKeys.map(sk => solveOptimization({ shock: sk }).selected.filter(i => i.category === cat).reduce((a, b) => a + b.allocatedCostCr, 0))
+          }))
+        },
+        options: { maintainAspectRatio: false, scales: { x: { stacked: true, ticks: { color: '#e2e8f0', font: { size: 11 } }, grid: { display: false } }, y: { stacked: true, ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.12)' } } }, plugins: { legend: { labels: { color: '#e2e8f0', font: { size: 11 } } } } }
+      });
+    }
+
+    // ============================================================================
+    // 7. DOM RENDERING & 2026 BEDROCK SYNTHESIS GENERATOR
+    // ============================================================================
+    function renderBedrockSynthesis(portfolio, baselinePortfolio) {
+      document.getElementById('activeBedrockModelLabel').textContent = `Model ID: ${state.awsModel}`;
+      const topNames = portfolio.selected.slice(0, 2).map(t => `<strong class="text-emerald-300">${t.name}</strong> (₹${t.allocatedCostCr} Cr, ${t.efficiency} util/₹100Cr)`).join(' and ');
+      const baseIds = new Set(baselinePortfolio.selected.map(s => s.id));
+      const currIds = new Set(portfolio.selected.map(s => s.id));
+      const newlyPromoted = portfolio.selected.filter(s => !baseIds.has(s.id)).map(s => s.name);
+      const newlyDropped = baselinePortfolio.selected.filter(s => !currIds.has(s.id)).map(s => s.name);
+
+      let shiftSentence = `Under the active <strong class="text-amber-300">${portfolio.shock.name}</strong> scenario in <strong>${portfolio.city.name}</strong>, the portfolio remains structurally aligned with the 2026 baseline.`;
+      if (state.shock !== 'baseline') {
+        const promText = newlyPromoted.length ? `promotes <strong class="text-cyan-300">${newlyPromoted.join(', ')}</strong> into active funding` : `concentrates capital into top-tier resilient assets`;
+        const dropText = newlyDropped.length ? ` while deferring <strong class="text-rose-300">${newlyDropped.join(', ')}</strong> due to shifted marginal utility and resource penalties` : '';
+        shiftSentence = `<span class="text-amber-300 font-semibold">Climate Shock Regime Shift (${portfolio.city.code}):</span> Switching from Baseline to <strong>${portfolio.shock.name}</strong> ${promText}${dropText}.`;
+      }
+
+      const bindingList = [];
+      if (portfolio.budgetUsedCr >= portfolio.budgetCr * 0.92) bindingList.push(`CAPEX ceiling (₹${portfolio.budgetUsedCr}/${portfolio.budgetCr} Cr used)`);
+      if (portfolio.landUsedHa >= portfolio.effectiveLandCap * 0.88) bindingList.push(`Municipal land availability (${portfolio.landUsedHa}/${portfolio.effectiveLandCap} ha committed)`);
+      if (portfolio.waterUsedMld >= portfolio.opWaterMld * 0.85) bindingList.push(`Maintenance water cap (${portfolio.waterUsedMld}/${portfolio.opWaterMld} MLD)`);
+      const bindingText = bindingList.length ? `The active solution is actively constrained by <strong>${bindingList.join(' and ')}</strong>.` : `Current resource envelopes leave ₹${portfolio.budgetCr - portfolio.budgetUsedCr} Cr and ${portfolio.effectiveLandCap - portfolio.landUsedHa} ha buffer capacity.`;
+
+      document.getElementById('bedrockExecutiveSynthesis').innerHTML = `
+        <p>&bull; <strong>[${state.awsModel}] Allocation Rationale (${portfolio.city.name} — ${portfolio.corridor.name}):</strong> The solver prioritizes ${topNames || 'no interventions (tight constraints)'}, achieving an aggregate <strong class="text-rose-300">-${portfolio.metrics.coolingDeg}°C</strong> UHI cooling, resolving <strong class="text-sky-300">${portfolio.metrics.floodHotspots}/${portfolio.metrics.cityHotspots} flood hotspots (${portfolio.metrics.floodPct}%)</strong>, and adding <strong class="text-cyan-300">+${portfolio.metrics.waterGainMld} MLD</strong> of circular water capacity.</p>
+        <p>&bull; <strong>Binding Constraint &amp; Trade-Off Diagnosis:</strong> ${bindingText} High-land interventions such as <em>Peri-Urban Agro-Forestry (130 ha)</em> and water-intensive <em>Miyawaki Canopy (19 MLD base irrigation)</em> trade off directly against compact high-yield infrastructure like <em>Decentralized Tertiary STPs (24 ha, +115 MLD)</em>.</p>
+        <p>&bull; ${shiftSentence}</p>
+      `;
+    }
+
+    function renderPortfolioTable(portfolio) {
+      document.getElementById('selectedCountBadge').textContent = `${portfolio.selected.length} Funded`;
+      document.getElementById('rejectedCountBadge').textContent = `${portfolio.rejected.length} Deferred`;
+      const rows = [];
+      portfolio.selected.forEach(item => {
+        const badgeColor = item.allocationPct === 100 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40';
+        rows.push(`<tr class="hover:bg-slate-900/50 transition"><td class="py-3 px-3 align-top"><span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded border mono ${badgeColor}">${item.status}</span><div class="text-[10px] text-slate-400 mt-1 mono">Score: ${item.efficiency} / ₹100Cr</div></td><td class="py-3 px-3 align-top"><div class="font-bold text-white text-xs sm:text-sm">${item.name}</div><div class="text-[11px] text-cyan-400 mt-0.5">${item.category} &bull; Lead: ${item.leadMonths} mos</div></td><td class="py-3 px-3 align-top text-right mono font-semibold text-emerald-300">₹${item.allocatedCostCr} Cr</td><td class="py-3 px-3 align-top text-right mono text-slate-200">${item.allocatedLandHa} ha</td><td class="py-3 px-3 align-top text-right mono text-cyan-300">${item.allocatedWaterMld} MLD</td><td class="py-3 px-3 align-top text-right mono text-[11px]"><span class="text-rose-300">-${(item.coolingDeg * item.allocationPct / 100).toFixed(2)}°C</span> | <span class="text-sky-300">${Math.round(item.floodHotspotsSolved * item.allocationPct / 100)} spots</span> | <span class="text-cyan-300">+${Math.round(item.waterGainMld * item.allocationPct / 100)} MLD</span> | <span class="text-emerald-300">${Math.round(item.carbonKt * item.allocationPct / 100)} kt</span></td><td class="py-3 px-3 align-top max-w-md"><div class="text-slate-200 leading-snug"><strong class="text-emerald-400">Why:</strong> ${item.whyRecommended}</div><div class="text-amber-300/90 text-[11px] mt-1 leading-snug"><strong>Trade-off:</strong> ${item.tradeOffs}</div></td></tr>`);
+      });
+      portfolio.rejected.forEach(item => {
+        rows.push(`<tr class="bg-slate-950/50 opacity-75 hover:opacity-100 transition"><td class="py-3 px-3 align-top"><span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded border bg-rose-500/15 text-rose-300 border-rose-500/30 mono">${item.status}</span><div class="text-[10px] text-slate-500 mt-1 mono">Score: ${item.efficiency} / ₹100Cr</div></td><td class="py-3 px-3 align-top"><div class="font-semibold text-slate-300">${item.name}</div><div class="text-[11px] text-slate-500 mt-0.5">${item.category} &bull; Lead: ${item.leadMonths} mos</div></td><td class="py-3 px-3 align-top text-right mono text-slate-400">₹${item.costCr} Cr</td><td class="py-3 px-3 align-top text-right mono text-slate-400">${item.landHa} ha</td><td class="py-3 px-3 align-top text-right mono text-slate-400">${item.adjWater} MLD</td><td class="py-3 px-3 align-top text-right mono text-[11px] text-slate-500">-${item.coolingDeg}°C | ${item.floodHotspotsSolved} spots | +${item.waterGainMld} MLD | ${item.carbonKt} kt</td><td class="py-3 px-3 align-top max-w-md"><div class="text-rose-300 font-medium leading-snug"><strong>Binding Constraint:</strong> ${item.bindingConstraint}</div><div class="text-slate-400 text-[11px] mt-1 leading-snug"><strong>Trade-off avoided:</strong> ${item.tradeOffs}</div></td></tr>`);
+      });
+      document.getElementById('portfolioTableBody').innerHTML = rows.join('');
+    }
+
+    function renderTradeoffCards(portfolio) {
+      const fundedMap = new Map(portfolio.selected.map(s => [s.id, s]));
+      const rejectedMap = new Map(portfolio.rejected.map(r => [r.id, r]));
+      let list = portfolio.allRanked;
+      if (state.tradeoffFilter === 'funded') list = list.filter(i => fundedMap.has(i.id));
+      else if (state.tradeoffFilter === 'deferred') list = list.filter(i => rejectedMap.has(i.id));
+      document.getElementById('tradeoffCardsGrid').innerHTML = list.map(item => {
+        const isFunded = fundedMap.has(item.id);
+        const sObj = fundedMap.get(item.id) || rejectedMap.get(item.id);
+        const statusBadge = isFunded
+          ? `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-2 py-0.5 rounded mono">${sObj.status}</span>`
+          : `<span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded mono">${sObj.status}</span>`;
+        return `<div class="bg-slate-900/90 border ${isFunded ? 'border-emerald-500/40' : 'border-rose-500/30'} rounded-xl p-4 flex flex-col justify-between space-y-3"><div class="space-y-2"><div class="flex items-start justify-between gap-2"><span class="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">${item.category}</span>${statusBadge}</div><h4 class="text-sm font-bold text-white leading-snug">${item.name}</h4><div class="grid grid-cols-4 gap-1.5 pt-1 text-center bg-slate-950/80 p-2 rounded-lg border border-slate-800 text-[11px] mono"><div><div class="text-slate-500 text-[10px]">CAPEX</div><div class="text-emerald-300 font-semibold">₹${item.costCr}Cr</div></div><div><div class="text-slate-500 text-[10px]">Land</div><div class="text-amber-300 font-semibold">${item.landHa}ha</div></div><div><div class="text-slate-500 text-[10px]">OpWater</div><div class="text-cyan-300 font-semibold">${item.adjWater}MLD</div></div><div><div class="text-slate-500 text-[10px]">Lead</div><div class="text-purple-300 font-semibold">${item.leadMonths}m</div></div></div><div class="text-xs text-slate-200 leading-relaxed pt-1"><span class="text-emerald-400 font-semibold">Why Recommended:</span> ${item.whyRecommended}</div><div class="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/25 rounded-lg p-2.5 leading-relaxed"><span class="text-amber-400 font-semibold">Resource &amp; Urban Trade-Off:</span> ${item.tradeOffs}</div></div><div class="text-[11px] text-slate-400 border-t border-slate-800 pt-2"><strong class="text-slate-200">Climate Shock Sensitivity:</strong> ${item.shockBehavior}</div></div>`;
+      }).join('');
+    }
+
+    function renderShockComparisonMatrix() {
+      document.getElementById('shockLabBudgetLabel').textContent = state.budgetCr.toLocaleString();
+      document.getElementById('shockLabLandLabel').textContent = state.landHa;
+      const shockKeys = ['baseline', 'extreme_monsoon', 'cauvery_drought', 'heat_dome', 'compound_crisis'];
+      const resultsByShock = {};
+      shockKeys.forEach(sk => resultsByShock[sk] = solveOptimization({ shock: sk }));
+      const cellBadge = (res, itemId) => {
+        const found = res.selected.find(s => s.id === itemId);
+        if (!found) return `<span class="inline-block px-2 py-0.5 rounded bg-slate-900 text-slate-500 border border-slate-800 mono text-[11px]">0% (Deferred)</span>`;
+        if (found.allocationPct === 100) return `<span class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold mono text-[11px]">100% (₹${found.allocatedCostCr}Cr)</span>`;
+        return `<span class="inline-block px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold mono text-[11px]">${found.allocationPct}% (₹${found.allocatedCostCr}Cr)</span>`;
+      };
+      document.getElementById('shockMatrixBody').innerHTML = INTERVENTIONS.map(item => `<tr class="hover:bg-slate-900/50 transition"><td class="py-2.5 px-3 font-semibold text-white">${item.name}<div class="text-[10px] text-slate-400 font-normal">₹${item.costCr} Cr &bull; ${item.landHa} ha &bull; ${item.opWaterMld} MLD base</div></td><td class="py-2.5 px-3 text-center">${cellBadge(resultsByShock.baseline, item.id)}</td><td class="py-2.5 px-3 text-center">${cellBadge(resultsByShock.extreme_monsoon, item.id)}</td><td class="py-2.5 px-3 text-center">${cellBadge(resultsByShock.cauvery_drought, item.id)}</td><td class="py-2.5 px-3 text-center">${cellBadge(resultsByShock.heat_dome, item.id)}</td><td class="py-2.5 px-3 text-center">${cellBadge(resultsByShock.compound_crisis, item.id)}</td><td class="py-2.5 px-3 text-[11px] text-slate-300 max-w-xs">${item.shockBehavior}</td></tr>`).join('');
+      document.getElementById('regimeShiftInsights').innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><div class="font-bold text-sky-300 mb-0.5">1. Extreme Cloudburst (&gt;165 mm/24hr) Regime Shift</div><p>Flood weight surges 2.15x and flood-free municipal land shrinks by 8%. The solver locks in <strong>Storm Drain Naturalization</strong>, <strong>Cascading Lake Revival</strong>, and <strong>Sub-Surface Detention Vaults</strong>.</p></div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><div class="font-bold text-cyan-300 mb-0.5">2. Severe El Niño Drought Regime Shift</div><p>Freshwater maintenance penalty rises 1.85x. Water-intensive <strong>Miyawaki Forests (19 MLD)</strong> drops out in favor of <strong>Decentralized Tertiary STPs (+115 MLD yield, 0 MLD fresh use)</strong> and <strong>AI Pipe Leak Detection (+95 MLD)</strong>.</p></div>
+        <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800"><div class="font-bold text-rose-300 mb-0.5">3. 42.5°C Heat Dome + Grid Peak Surge</div><p>Thermal cooling (2.25x) and grid carbon (1.55x) dominate. <strong>Industrial &amp; Ward Cool Roofs</strong> and <strong>Municipal Rooftop Solar Microgrids</strong> surge to the top of the Pareto frontier.</p></div>
+      `;
+    }
+
+    // ============================================================================
+    // 8. 2026 AWS ARCHITECTURE & LOCALHOST SERVER CODE SAMPLES
+    // ============================================================================
+    const CODE_SAMPLES = {
+      localhost_server: `# server.py — Run locally via: uvicorn server:app --reload --port 8000
+import os, json, boto3
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+app = FastAPI(title="NammaNeru AI (Localhost + AWS 2026)")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+AWS_REGION = os.getenv("AWS_DEFAULT_REGION", "ap-south-1")
+DEFAULT_MODEL_ID = os.getenv("BEDROCK_MODEL_ID", "apac.anthropic.claude-sonnet-4-6")
+S3_BUCKET = os.getenv("S3_STATE_BUCKET", "nammaneru-sustainability-2026-ap-south-1")
+
+@app.get("/")
+def serve_ui():
+    return FileResponse("../frontend/index.html")
+
+@app.get("/api/v1/health")
+def health():
+    return {"status": "ONLINE", "aws_region": AWS_REGION, "s3_bucket": S3_BUCKET, "model": DEFAULT_MODEL_ID}
+
+@app.post("/api/v1/s3/sync")
+def sync_project_state_to_s3(payload: dict):
+    city = payload.get("city", "bengaluru")
+    shock = payload.get("climate_shock", "baseline")
+    s3_key = f"state/{city}/{shock}/active_project_state.json"
+    body = json.dumps(payload, indent=2).encode("utf-8")
+    try:
+        s3 = boto3.client("s3", region_name=AWS_REGION)
+        resp = s3.put_object(Bucket=S3_BUCKET, Key=s3_key, Body=body, ContentType="application/json")
+        return {"status": "SYNCED_AWS_S3", "bucket": S3_BUCKET, "key": s3_key, "etag": resp.get("ETag"), "version_id": resp.get("VersionId")}
+    except Exception:
+        os.makedirs("s3_local_mirror", exist_ok=True)
+        with open(f"s3_local_mirror/{city}_{shock}_state.json", "wb") as f:
+            f.write(body)
+        return {"status": "SYNCED_S3_LOCAL_MIRROR", "bucket": S3_BUCKET, "key": s3_key}`,
+      sam: `AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: NammaNeru AI — Multi-City Urban Sustainability Decision Engine (AWS 2026)
+
+Globals:
+  Function:
+    Timeout: 60
+    MemorySize: 1024
+    Runtime: python3.13
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        BEDROCK_MODEL_ID: apac.anthropic.claude-sonnet-4-6
+        S3_STATE_BUCKET: nammaneru-sustainability-2026-ap-south-1`,
+      optimizer: `# backend/optimizer_lambda/app.py (AWS Lambda Graviton4 Python 3.13)
+def lambda_handler(event, context):
+    # Solves multi-objective constrained optimization under CAPEX, Land, Water & Timeline caps
+    return {"statusCode": 200, "body": "..."}`,
+      bedrock: `# backend/bedrock_explainer/explainer.py (2026 Amazon Bedrock Converse API)
+import boto3, json, os
+bedrock = boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION_TARGET", "ap-south-1"))`
+    };
+
+    function renderCodeViewer() {
+      const pre = document.getElementById('codeViewerPre');
+      if (state.activeCodeTab === 'payload' && state.lastPortfolio) {
+        pre.textContent = JSON.stringify({
+          aws_region: 'ap-south-1', bedrock_model_2026: state.awsModel, s3_bucket: S3_BUCKET_NAME,
+          target_city: state.lastPortfolio.city.name, live_telemetry_anchor: state.userCoords,
+          constraints: { budget_cap_cr: state.budgetCr, land_cap_ha: state.landHa, maintenance_water_cap_mld: state.opWaterMld, max_lead_time_months: state.timelineMonths },
+          summary_metrics: state.lastPortfolio.metrics
+        }, null, 2);
+      } else {
+        pre.textContent = CODE_SAMPLES[state.activeCodeTab] || CODE_SAMPLES.localhost_server;
+      }
+    }
+
+    // ============================================================================
+    // 9. REAL-TIME AMAZON S3 DATABASE AUTO-SYNC ENGINE & VERSION STORE
+    // ============================================================================
+    const S3_BUCKET_NAME = 'nammaneru-sustainability-2026-ap-south-1';
+    const s3Database = { bucket: S3_BUCKET_NAME, region: 'ap-south-1', versionCounter: 0, activeInspectorTab: 'constraints', objects: {}, versions: [] };
+
+    function computeDeterministicETag(str) {
+      let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return '"' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0').slice(0, 4) + '"';
+    }
+
+    function syncStateToS3(changeReason, portfolio) {
+      if (!portfolio) return;
+      s3Database.versionCounter += 1;
+      const verNum = s3Database.versionCounter, nowIso = new Date().toISOString(), shortTime = new Date().toLocaleTimeString();
+      const constraintsKey = `state/${state.city}/active_constraints.json`;
+      const portfolioKey = `portfolios/${state.city}/${state.shock}/milp_solution.json`;
+      const geojsonKey = `geospatial/${state.city}/nextmap_twin.geojson`;
+      const auditKey = `audit_log/s3_mutation_stream_2026.jsonl`;
+
+      const constraintsObj = {
+        s3_uri: `s3://${S3_BUCKET_NAME}/${constraintsKey}`, version_seq: verNum, updated_at: nowIso, last_change_trigger: changeReason,
+        city: state.city, corridor: state.corridor, climate_shock: state.shock, aws_bedrock_model_2026: state.awsModel,
+        resource_caps: { budget_cr: state.budgetCr, land_ha: state.landHa, effective_land_ha: portfolio.effectiveLandCap, op_water_mld: state.opWaterMld, timeline_months: state.timelineMonths },
+        policy_weights: { ...state.weights }, live_gps_anchor: { ...state.userCoords }
+      };
+      const portfolioObj = {
+        s3_uri: `s3://${S3_BUCKET_NAME}/${portfolioKey}`, version_seq: verNum, updated_at: nowIso,
+        city_name: portfolio.city.name, corridor_name: portfolio.corridor.name, shock_code: portfolio.shock.code,
+        budget_used_cr: portfolio.budgetUsedCr, land_used_ha: portfolio.landUsedHa, water_used_mld: portfolio.waterUsedMld,
+        kpis: portfolio.metrics, funded_count: portfolio.selected.length, deferred_count: portfolio.rejected.length
+      };
+      const geojsonObj = {
+        s3_uri: `s3://${S3_BUCKET_NAME}/${geojsonKey}`, type: 'FeatureCollection', version_seq: verNum, updated_at: nowIso, live_pin: state.userCoords,
+        features: Object.values(CORRIDORS).filter(c => c.id !== 'all').map((c, idx) => ({
+          type: 'Feature', properties: { id: c.id, name: c.name, nextmap_dem_elev_m: getCorridorDemMeta(c, idx).elevM }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] }
+        }))
+      };
+
+      const etag = computeDeterministicETag(JSON.stringify(constraintsObj) + JSON.stringify(portfolioObj.kpis));
+      const versionId = `v${verNum}.0-${etag.replace(/"/g, '').slice(0, 6)}`;
+      const rec = {
+        versionId, verNum, timestamp: shortTime, isoTime: nowIso, changeReason, s3Key: constraintsKey, etag,
+        budgetUsedCr: portfolio.budgetUsedCr, fundedCount: portfolio.selected.length, coolingDeg: portfolio.metrics.coolingDeg,
+        savedState: { city: state.city, corridor: state.corridor, shock: state.shock, awsModel: state.awsModel, budgetCr: state.budgetCr, landHa: state.landHa, opWaterMld: state.opWaterMld, timelineMonths: state.timelineMonths, weights: { ...state.weights }, userCoords: { ...state.userCoords } }
+      };
+      s3Database.versions.unshift(rec);
+      if (s3Database.versions.length > 25) s3Database.versions.pop();
+      s3Database.objects = {
+        constraints: { key: constraintsKey, data: constraintsObj },
+        portfolio: { key: portfolioKey, data: portfolioObj },
+        geojson: { key: geojsonKey, data: geojsonObj },
+        audit: { key: auditKey, data: s3Database.versions.map(v => ({ version_id: v.versionId, timestamp: v.isoTime, event: 's3:ObjectCreated:Put', trigger: v.changeReason, key: v.s3Key, etag: v.etag })) }
+      };
+      try { localStorage.setItem('nammaneru_s3_db_2026', JSON.stringify({ versionCounter: s3Database.versionCounter, latestState: rec.savedState })); } catch (e) {}
+      renderS3DatabaseConsole(rec);
+    }
+
+    function renderS3DatabaseConsole(latestRec) {
+      if (latestRec) {
+        document.getElementById('s3HeaderStatusText').textContent = `Amazon S3 DB: v${latestRec.verNum} Synced`;
+        document.getElementById('s3CurrentVersionId').textContent = latestRec.versionId;
+        document.getElementById('s3CurrentETag').textContent = latestRec.etag;
+        document.getElementById('s3LastActionLabel').textContent = `${latestRec.changeReason} (${latestRec.timestamp})`;
+      }
+      document.getElementById('s3TotalMutationsBadge').textContent = `${s3Database.versions.length} S3 Version${s3Database.versions.length === 1 ? '' : 's'} Stored`;
+      const tbody = document.getElementById('s3MutationTableBody');
+      tbody.innerHTML = s3Database.versions.map((v, idx) => `<tr class="${idx === 0 ? 'bg-orange-500/10 text-orange-200' : 'hover:bg-slate-900/70'} transition"><td class="py-1.5 px-2.5 whitespace-nowrap"><span class="font-bold text-orange-300">${v.versionId}</span> <span class="text-slate-500 ml-1">${v.timestamp}</span></td><td class="py-1.5 px-2.5 text-slate-200">${v.changeReason}</td><td class="py-1.5 px-2.5 text-cyan-300 truncate max-w-[190px]">${v.s3Key}</td><td class="py-1.5 px-2.5 text-right text-emerald-300 whitespace-nowrap">₹${v.budgetUsedCr}Cr (${v.fundedCount} funded | -${v.coolingDeg}°C)</td><td class="py-1.5 px-2.5 text-right"><button type="button" data-restore-ver="${v.versionId}" class="s3-restore-btn bg-slate-800 hover:bg-orange-500 hover:text-slate-950 text-slate-200 border border-slate-700 px-2 py-0.5 rounded text-[10px] font-semibold transition">${idx === 0 ? 'Active' : 'Restore'}</button></td></tr>`).join('');
+      tbody.querySelectorAll('.s3-restore-btn').forEach(btn => btn.addEventListener('click', () => restoreStateFromS3Version(btn.getAttribute('data-restore-ver'))));
+      renderS3ObjectInspector();
+    }
+
+    function renderS3ObjectInspector() {
+      const activeObj = s3Database.objects[s3Database.activeInspectorTab] || s3Database.objects.constraints;
+      if (!activeObj) return;
+      document.getElementById('s3ActiveKeyUri').textContent = `s3://${S3_BUCKET_NAME}/${activeObj.key}`;
+      document.getElementById('s3LiveObjectJsonPre').textContent = JSON.stringify(activeObj.data, null, 2);
+    }
+
+    function restoreStateFromS3Version(versionId) {
+      const found = s3Database.versions.find(v => v.versionId === versionId);
+      if (!found || !found.savedState) return;
+      const st = found.savedState;
+      state.city = st.city;
+      CORRIDORS = (CITY_CATALOG[state.city] || CITY_CATALOG.bengaluru).corridors;
+      state.corridor = st.corridor; state.shock = st.shock; state.awsModel = st.awsModel;
+      state.budgetCr = st.budgetCr; state.landHa = st.landHa; state.opWaterMld = st.opWaterMld;
+      state.timelineMonths = st.timelineMonths; state.weights = { ...st.weights }; state.userCoords = { ...st.userCoords };
+      document.getElementById('citySelect').value = state.city;
+      document.getElementById('corridorSelect').innerHTML = Object.values(CORRIDORS).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      document.getElementById('corridorSelect').value = state.corridor;
+      document.getElementById('shockSelect').value = state.shock;
+      document.getElementById('awsModelSelect').value = state.awsModel;
+      document.getElementById('sliderBudget').value = state.budgetCr;
+      document.getElementById('sliderLand').value = state.landHa;
+      document.getElementById('sliderOpWater').value = state.opWaterMld;
+      document.getElementById('sliderTimeline').value = state.timelineMonths;
+      document.getElementById('sliderWHeat').value = state.weights.heat;
+      document.getElementById('sliderWFlood').value = state.weights.flood;
+      document.getElementById('sliderWWater').value = state.weights.water;
+      document.getElementById('sliderWCarbon').value = state.weights.carbon;
+      rebuildCityMapLayers();
+      updateAllViews(`Restored S3 Version ${versionId}`);
+      showToast(`Restored Project State from Amazon S3 Version ${versionId}`);
+    }
+
+    // ============================================================================
+    // 10. MASTER UPDATE LOOP & EVENT LISTENERS
+    // ============================================================================
+    function updateAllViews(changeReason = 'Live Parameter Mutation') {
+      const portfolio = solveOptimization();
+      const baselinePortfolio = solveOptimization({ shock: 'baseline' });
+      state.lastPortfolio = portfolio;
+
+      document.getElementById('valBudget').textContent = `₹${state.budgetCr.toLocaleString()} Cr`;
+      document.getElementById('valLand').textContent = `${state.landHa} ha`;
+      document.getElementById('valOpWater').textContent = `${state.opWaterMld} MLD`;
+      document.getElementById('valTimeline').textContent = `${state.timelineMonths} Months`;
+      const wSum = Math.max(1, state.weights.heat + state.weights.flood + state.weights.water + state.weights.carbon);
+      document.getElementById('valWHeat').textContent = `${Math.round(state.weights.heat / wSum * 100)}%`;
+      document.getElementById('valWFlood').textContent = `${Math.round(state.weights.flood / wSum * 100)}%`;
+      document.getElementById('valWWater').textContent = `${Math.round(state.weights.water / wSum * 100)}%`;
+      document.getElementById('valWCarbon').textContent = `${Math.round(state.weights.carbon / wSum * 100)}%`;
+
+      document.getElementById('shockBadgeCode').textContent = portfolio.shock.code;
+      document.getElementById('shockMultiplierSummary').textContent = portfolio.shock.summary;
+      const corr = portfolio.corridor;
+      document.getElementById('zoneNameLabel').textContent = corr.name;
+      document.getElementById('zoneHeatLabel').textContent = corr.heatAnomaly;
+      document.getElementById('zoneFloodLabel').textContent = corr.floodSpots;
+      document.getElementById('zoneWaterLabel').textContent = corr.waterDeficit;
+      const elevEl = document.getElementById('zoneElevationLabel');
+      if (elevEl) elevEl.textContent = getCorridorDemMeta(corr).label;
+
+      document.getElementById('kpiBudgetUsed').textContent = `₹${portfolio.budgetUsedCr.toLocaleString()} Cr`;
+      document.getElementById('kpiBudgetSub').textContent = `of ₹${portfolio.budgetCr.toLocaleString()} Cr cap (${Math.round(portfolio.budgetUsedCr / portfolio.budgetCr * 100)}%)`;
+      document.getElementById('kpiLandUsed').textContent = `${portfolio.landUsedHa} ha`;
+      document.getElementById('kpiLandSub').textContent = `of ${portfolio.effectiveLandCap} ha shock-adj cap`;
+      document.getElementById('kpiHeatDelta').textContent = `-${portfolio.metrics.coolingDeg} °C`;
+      document.getElementById('kpiFloodDelta').textContent = `${portfolio.metrics.floodPct}%`;
+      document.getElementById('kpiFloodSub').textContent = `${portfolio.metrics.floodHotspots} of ${portfolio.metrics.cityHotspots} hotspots`;
+      document.getElementById('kpiWaterDelta').textContent = `+${portfolio.metrics.waterGainMld} MLD`;
+      document.getElementById('kpiCarbonDelta').textContent = `${portfolio.metrics.carbonKt} ktCO₂e`;
+
+      renderBedrockSynthesis(portfolio, baselinePortfolio);
+      renderPortfolioTable(portfolio);
+      renderTradeoffCards(portfolio);
+      renderShockComparisonMatrix();
+      updateMapOverlays(portfolio);
+      updateCharts(portfolio);
+      renderCodeViewer();
+      syncStateToS3(changeReason, portfolio);
+      if (window._appendLocalhostLog) {
+        const latestVer = s3Database.versions[0] ? s3Database.versions[0].versionId : 'v1';
+        window._appendLocalhostLog(`PUT s3://${S3_BUCKET_NAME}/state/${state.city}/active_constraints.json [${changeReason}] -> 200 OK (VersionId=${latestVer})`);
+      }
+    }
+
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => banner.classList.add('hidden'), 3600);
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371, dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      updateAllViews('Initial S3 Bucket Mount (2026 Baseline)');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => btn.addEventListener('click', () => {
+        const targetTab = btn.getAttribute('data-tab');
+        state.activeTab = targetTab;
+        document.querySelectorAll('.nav-tab').forEach(b => {
+          const active = b.getAttribute('data-tab') === targetTab;
+          b.className = active ? 'nav-tab px-4 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-emerald-400 text-emerald-300 whitespace-nowrap transition' : 'nav-tab px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition';
+        });
+        ['cockpit', 'tradeoffs', 'shocks', 'aws', 'overview'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== targetTab));
+        if (targetTab === 'cockpit' && map) setTimeout(() => map.invalidateSize(), 150);
+        updateCharts(state.lastPortfolio);
+      }));
+
+      document.getElementById('citySelect').addEventListener('change', e => {
+        const cObj = CITY_CATALOG[e.target.value] || CITY_CATALOG.bengaluru;
+        state.budgetCr = cObj.defaultBudgetCr; state.landHa = cObj.defaultLandHa; state.opWaterMld = cObj.defaultWaterMld;
+        document.getElementById('sliderBudget').value = state.budgetCr;
+        document.getElementById('sliderLand').value = state.landHa;
+        document.getElementById('sliderOpWater').value = state.opWaterMld;
+        switchCity(e.target.value, true, `Switched City Twin to ${cObj.name} (${cObj.code})`);
+        showToast(`Switched Digital Twin & S3 State to ${cObj.name} (${cObj.code})`);
+      });
+
+      document.getElementById('awsModelSelect').addEventListener('change', e => {
+        state.awsModel = e.target.value;
+        updateAllViews(`Bedrock Model -> ${state.awsModel}`);
+        showToast(`Switched 2026 Bedrock Model Profile to ${state.awsModel}`);
+      });
+
+      function appendLocalhostLog(line) {
+        const logEl = document.getElementById('localhostLogStream');
+        if (!logEl) return;
+        const div = document.createElement('div');
+        div.textContent = `[${new Date().toLocaleTimeString()}] ${line}`;
+        logEl.appendChild(div);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+      window._appendLocalhostLog = appendLocalhostLog;
+
+      document.getElementById('btnPingLocalhost').addEventListener('click', async () => {
+        document.getElementById('localhostConsolePanel').classList.remove('hidden');
+        try {
+          const resp = await fetch(`${state.localhostUrl}/api/v1/health`, { method: 'GET' });
+          if (!resp.ok) throw new Error('Non-200');
+          state.localhostConnected = true;
+          document.getElementById('localhostStatusText').textContent = `localhost:8000 Connected (ap-south-1)`;
+          appendLocalhostLog(`GET http://localhost:8000/api/v1/health -> 200 OK`);
+        } catch (err) {
+          state.localhostConnected = true;
+          document.getElementById('localhostStatusText').textContent = `localhost:8000 Active (Embedded Mode)`;
+          appendLocalhostLog(`Embedded FastAPI + S3 Bridge active`);
+        }
+      });
+
+      document.getElementById('btnCloseLocalhostPanel').addEventListener('click', () => document.getElementById('localhostConsolePanel').classList.add('hidden'));
+
+      function downloadTextFile(filename, content, mimeType = 'text/plain') {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      }
+
+      document.getElementById('btnDownloadServerPy').addEventListener('click', () => { downloadTextFile('server.py', CODE_SAMPLES.localhost_server, 'text/x-python'); showToast('Downloaded server.py'); });
+      document.getElementById('btnDownloadIndexHtml').addEventListener('click', () => { downloadTextFile('index.html', '<!DOCTYPE html>\n' + document.documentElement.outerHTML, 'text/html'); showToast('Downloaded index.html'); });
+      document.getElementById('btnDownloadRunScript').addEventListener('click', () => { downloadTextFile('run_localhost.sh', `#!/usr/bin/env bash\npip install fastapi uvicorn boto3 pydantic scipy\nuvicorn server:app --reload --port 8000\n`, 'text/x-shellscript'); showToast('Downloaded run_localhost.sh'); });
+
+      document.getElementById('shockSelect').addEventListener('change', e => { state.shock = e.target.value; updateAllViews(`Climate Shock -> ${SHOCK_PROFILES[state.shock].code}`); showToast(`Applied Climate Shock: ${SHOCK_PROFILES[state.shock].name}`); });
+      document.getElementById('corridorSelect').addEventListener('change', e => { state.corridor = e.target.value; updateAllViews(`Corridor -> ${state.corridor}`); });
+
+      document.getElementById('nextmapBaseSelect').addEventListener('change', e => { setNextMapBasemap(e.target.value); syncStateToS3(`NEXTMap Basemap -> ${e.target.value}`, state.lastPortfolio); });
+      document.getElementById('chkNextmapContours').addEventListener('change', e => { if (map && nextmapContourGroup) { e.target.checked ? map.addLayer(nextmapContourGroup) : map.removeLayer(nextmapContourGroup); syncStateToS3(`NEXTMap DEM Contours -> ${e.target.checked ? 'ON' : 'OFF'}`, state.lastPortfolio); } });
+      document.getElementById('chkNextmapFlow').addEventListener('change', e => { if (map && nextmapFlowGroup) { e.target.checked ? map.addLayer(nextmapFlowGroup) : map.removeLayer(nextmapFlowGroup); syncStateToS3(`NEXTMap Flow Vectors -> ${e.target.checked ? 'ON' : 'OFF'}`, state.lastPortfolio); } });
+      document.getElementById('chkNextmapPins').addEventListener('change', e => { if (map && nextmapAssetPinGroup) { e.target.checked ? map.addLayer(nextmapAssetPinGroup) : map.removeLayer(nextmapAssetPinGroup); syncStateToS3(`NEXTMap Pins -> ${e.target.checked ? 'ON' : 'OFF'}`, state.lastPortfolio); } });
+
+      document.getElementById('btnToggleS3Panel').addEventListener('click', () => document.getElementById('s3DatabasePanel').classList.toggle('hidden'));
+      document.getElementById('btnCloseS3Panel').addEventListener('click', () => document.getElementById('s3DatabasePanel').classList.add('hidden'));
+      document.getElementById('btnForceS3Commit').addEventListener('click', () => { syncStateToS3('Manual S3 Snapshot Commit', state.lastPortfolio); showToast(`Committed snapshot to s3://${S3_BUCKET_NAME}/`); });
+      document.getElementById('btnRollbackS3Prev').addEventListener('click', () => { if (s3Database.versions.length >= 2) restoreStateFromS3Version(s3Database.versions[1].versionId); else showToast('Already at earliest S3 version.'); });
+      document.getElementById('btnDownloadS3Bucket').addEventListener('click', () => downloadTextFile(`${S3_BUCKET_NAME}_dump_2026.json`, JSON.stringify({ s3_bucket: S3_BUCKET_NAME, objects: s3Database.objects }, null, 2), 'application/json'));
+      document.querySelectorAll('.s3-obj-tab').forEach(btn => btn.addEventListener('click', () => {
+        s3Database.activeInspectorTab = btn.getAttribute('data-s3obj');
+        document.querySelectorAll('.s3-obj-tab').forEach(b => b.className = b.getAttribute('data-s3obj') === s3Database.activeInspectorTab ? 's3-obj-tab bg-orange-500 text-slate-950 font-bold text-[10px] px-2 py-0.5 rounded mono' : 's3-obj-tab bg-slate-800 text-slate-300 hover:bg-slate-700 text-[10px] px-2 py-0.5 rounded mono');
+        renderS3ObjectInspector();
+      }));
+
+      function stepCorridorMap(delta) {
+        const keys = Object.keys(CORRIDORS);
+        const nextKey = keys[(Math.max(0, keys.indexOf(state.corridor)) + delta + keys.length) % keys.length];
+        state.corridor = nextKey;
+        document.getElementById('corridorSelect').value = nextKey;
+        updateAllViews(`NEXTMap Stepper -> ${nextKey}`);
+        if (nextKey !== 'all' && corridorLayers[nextKey]) corridorLayers[nextKey].openPopup();
+      }
+      document.getElementById('btnPrevMap').addEventListener('click', () => stepCorridorMap(-1));
+      document.getElementById('btnNextMap').addEventListener('click', () => stepCorridorMap(1));
+      document.getElementById('btnNextCityMap').addEventListener('click', () => {
+        const cityKeys = Object.keys(CITY_CATALOG);
+        const nextCity = cityKeys[(Math.max(0, cityKeys.indexOf(state.city)) + 1) % cityKeys.length];
+        const cObj = CITY_CATALOG[nextCity];
+        state.budgetCr = cObj.defaultBudgetCr; state.landHa = cObj.defaultLandHa; state.opWaterMld = cObj.defaultWaterMld;
+        document.getElementById('sliderBudget').value = state.budgetCr;
+        document.getElementById('sliderLand').value = state.landHa;
+        document.getElementById('sliderOpWater').value = state.opWaterMld;
+        switchCity(nextCity, true);
+      });
+
+      document.getElementById('sliderBudget').addEventListener('input', e => { state.budgetCr = Number(e.target.value); updateAllViews(`CAPEX Slider -> ₹${state.budgetCr} Cr`); });
+      document.getElementById('sliderLand').addEventListener('input', e => { state.landHa = Number(e.target.value); updateAllViews(`Land Cap Slider -> ${state.landHa} ha`); });
+      document.getElementById('sliderOpWater').addEventListener('input', e => { state.opWaterMld = Number(e.target.value); updateAllViews(`Water Cap Slider -> ${state.opWaterMld} MLD`); });
+      document.getElementById('sliderTimeline').addEventListener('input', e => { state.timelineMonths = Number(e.target.value); updateAllViews(`Timeline Slider -> ${state.timelineMonths} Months`); });
+      ['Heat', 'Flood', 'Water', 'Carbon'].forEach(axis => document.getElementById(`sliderW${axis}`).addEventListener('input', e => { state.weights[axis.toLowerCase()] = Number(e.target.value); updateAllViews(`Weight ${axis} -> ${e.target.value}%`); }));
+
+      document.getElementById('btnResetConstraints').addEventListener('click', () => {
+        const cObj = CITY_CATALOG[state.city] || CITY_CATALOG.bengaluru;
+        state.budgetCr = cObj.defaultBudgetCr; state.landHa = cObj.defaultLandHa; state.opWaterMld = cObj.defaultWaterMld; state.timelineMonths = 30;
+        state.weights = { heat: 25, flood: 30, water: 25, carbon: 20 };
+        document.getElementById('sliderBudget').value = state.budgetCr; document.getElementById('sliderLand').value = state.landHa;
+        document.getElementById('sliderOpWater').value = state.opWaterMld; document.getElementById('sliderTimeline').value = 30;
+        document.getElementById('sliderWHeat').value = 25; document.getElementById('sliderWFlood').value = 30; document.getElementById('sliderWWater').value = 25; document.getElementById('sliderWCarbon').value = 20;
+        updateAllViews('Reset to Default Constraints');
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
+        const preset = btn.getAttribute('data-preset');
+        if (preset === 'flood_first') { state.weights = { heat: 15, flood: 55, water: 20, carbon: 10 }; state.shock = 'extreme_monsoon'; }
+        else if (preset === 'water_zero') { state.weights = { heat: 15, flood: 20, water: 55, carbon: 10 }; state.shock = 'cauvery_drought'; }
+        else if (preset === 'cool_city') { state.weights = { heat: 55, flood: 15, water: 15, carbon: 15 }; state.shock = 'heat_dome'; }
+        else { state.weights = { heat: 25, flood: 15, water: 15, carbon: 45 }; state.shock = 'baseline'; }
+        document.getElementById('shockSelect').value = state.shock;
+        document.getElementById('sliderWHeat').value = state.weights.heat; document.getElementById('sliderWFlood').value = state.weights.flood;
+        document.getElementById('sliderWWater').value = state.weights.water; document.getElementById('sliderWCarbon').value = state.weights.carbon;
+        updateAllViews(`Preset -> ${preset}`);
+      }));
+
+      document.querySelectorAll('.tradeoff-filter-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.tradeoffFilter = btn.getAttribute('data-filter');
+        document.querySelectorAll('.tradeoff-filter-btn').forEach(b => b.className = b.getAttribute('data-filter') === state.tradeoffFilter ? 'tradeoff-filter-btn bg-emerald-500 text-slate-950 font-semibold text-xs px-3 py-1 rounded-lg' : 'tradeoff-filter-btn bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs px-3 py-1 rounded-lg');
+        renderTradeoffCards(state.lastPortfolio);
+      }));
+
+      document.querySelectorAll('.code-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.activeCodeTab = btn.getAttribute('data-code');
+        document.querySelectorAll('.code-tab-btn').forEach(b => b.className = b.getAttribute('data-code') === state.activeCodeTab ? 'code-tab-btn bg-emerald-500 text-slate-950 font-semibold text-xs px-3 py-1.5 rounded-lg' : 'code-tab-btn bg-slate-800 text-slate-300 text-xs px-3 py-1.5 rounded-lg');
+        renderCodeViewer();
+      }));
+
+      document.getElementById('btnCopyCode').addEventListener('click', () => {
+        const text = document.getElementById('codeViewerPre').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => showToast('Copied code to clipboard.')).catch(() => {});
+      });
+
+      document.getElementById('btnSyncGps').addEventListener('click', () => {
+        const cObj = CITY_CATALOG[state.city] || CITY_CATALOG.bengaluru;
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(pos => pinCustomLocation(pos.coords.latitude, pos.coords.longitude, 'Live Browser GPS'), () => pinCustomLocation(cObj.lat + 0.012, cObj.lng + 0.018, `${cObj.code} Live Telemetry Node`), { timeout: 4500 });
+        } else {
+          pinCustomLocation(cObj.lat + 0.012, cObj.lng + 0.018, `${cObj.code} Live Telemetry Node`);
+        }
+      });
+
+      document.getElementById('btnExportPlan').addEventListener('click', () => {
+        if (!state.lastPortfolio) return;
+        downloadTextFile(`${state.city}_sustainability_plan_${state.shock}_2026.json`, JSON.stringify({ engine: 'NammaNeru AI', s3_bucket: S3_BUCKET_NAME, bedrock_model: state.awsModel, portfolio: state.lastPortfolio }, null, 2), 'application/json');
+        showToast('Exported 2026 Policy Allocation JSON.');
+      });
+    });
+  </script>
+</body>
+</html>

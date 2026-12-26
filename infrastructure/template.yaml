@@ -1,0 +1,112 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: NammaNeru AI — Multi-City Urban Sustainability Decision Engine (AWS 2026 ap-south-1 & ap-south-2)
+
+Parameters:
+  StateBucketName:
+    Type: String
+    Default: nammaneru-sustainability-2026-ap-south-1
+    Description: Globally unique S3 bucket name for real-time versioned project state sync.
+
+Globals:
+  Function:
+    Timeout: 60
+    MemorySize: 1024
+    Runtime: python3.13
+    Architectures: [arm64]
+    Environment:
+      Variables:
+        AWS_REGION_TARGET: !Ref AWS::Region
+        BEDROCK_MODEL_ID: apac.anthropic.claude-sonnet-4-6
+        FALLBACK_MODEL_ID: apac.amazon.nova-premier-v1:0
+        S3_STATE_BUCKET: !Ref SustainabilityStateBucket
+        WARD_STATE_TABLE: !Ref UrbanWardStateTable
+
+Resources:
+  SustainabilityStateBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref StateBucketName
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: ["*"]
+            AllowedMethods: [GET, PUT, HEAD]
+            AllowedHeaders: ["*"]
+
+  UrbanWardStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: UrbanWardState2026
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: city_id
+          AttributeType: S
+        - AttributeName: corridor_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: city_id
+          KeyType: HASH
+        - AttributeName: corridor_id
+          KeyType: RANGE
+
+  OptimizerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/optimizer_lambda/
+      Handler: app.lambda_handler
+      Events:
+        OptimizeApi:
+          Type: HttpApi
+          Properties:
+            Path: /api/v1/optimize
+            Method: POST
+
+  BedrockExplainerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/bedrock_explainer/
+      Handler: explainer.lambda_handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:Converse
+                - bedrock:ConverseStream
+                - bedrock:InvokeModel
+              Resource: "*"
+      Events:
+        ExplainApi:
+          Type: HttpApi
+          Properties:
+            Path: /api/v1/explain
+            Method: POST
+
+  S3SyncFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/s3_sync_handler/
+      Handler: s3_sync.lambda_handler
+      Policies:
+        - S3CrudPolicy:
+            BucketName: !Ref SustainabilityStateBucket
+      Events:
+        SyncApi:
+          Type: HttpApi
+          Properties:
+            Path: /api/v1/s3/sync
+            Method: POST
+
+Outputs:
+  HttpApiUrl:
+    Description: API Gateway endpoint URL
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  StateBucketArn:
+    Description: Versioned Amazon S3 bucket storing live project states
+    Value: !GetAtt SustainabilityStateBucket.Arn
